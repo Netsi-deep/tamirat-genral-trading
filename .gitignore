@@ -1,0 +1,22 @@
+# Secrets & Environment
+.env
+backend/.env
+*.env
+
+# Database & Uploads
+backend/stationery_shop.db
+backend/stationery_shop.db-*
+backend/uploads/payments/
+
+# Legacy duplicate folder
+backend/upload/
+
+# Python
+__pycache__/
+*.py[cod]
+*.sqlite3
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/

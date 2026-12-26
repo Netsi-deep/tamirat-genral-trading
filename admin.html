@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-i18n="doc.title">Admin Dashboard - Tamirat General Trading</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="admin.style.css">
+</head>
+<body>
+
+    <div class="admin-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <h2>TGT Admin</h2>
+                <p data-i18n="sidebar.subtitle">General Trading Manager</p>
+            </div>
+            <ul class="sidebar-menu">
+                <li><a href="#" class="tab-link active" data-target="overview"><i class="fa-solid fa-chart-pie"></i> <span data-i18n="nav.overview">Overview</span></a></li>
+                <li><a href="#" class="tab-link" data-target="products"><i class="fa-solid fa-boxes-stacked"></i> <span data-i18n="nav.products">Products &amp; Stock</span></a></li>
+                <li><a href="#" class="tab-link" data-target="categories"><i class="fa-solid fa-layer-group"></i> <span data-i18n="nav.categories">Categories</span></a></li>
+                <li><a href="#" class="tab-link" data-target="orders"><i class="fa-solid fa-receipt"></i> <span data-i18n="nav.orders">Orders &amp; Sales</span></a></li>
+                <li><a href="#" class="tab-link" data-target="credits"><i class="fa-solid fa-book-open-reader"></i> <span data-i18n="nav.credits">ዱቤ / Credit</span></a></li>
+                <li><a href="index.html" target="_blank"><i class="fa-solid fa-store"></i> <span data-i18n="nav.shop">View Shop Site</span></a></li>
+            </ul>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Top Header -->
+            <header class="admin-header">
+                <div class="header-title">
+                    <h3 id="pageTitle" data-i18n="page.overview">Dashboard Overview</h3>
+                    <p data-i18n="header.welcome">እንኳን ደህና መጣሽ, የሱቁ ባለቤት!</p>
+                </div>
+
+                <!-- Right Controls: Language Switcher + Account Dropdown Menu -->
+                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                    <div class="admin-lang-switch" role="group" aria-label="Admin Language" style="display: inline-flex; border: 1px solid #CBD5E1; border-radius: 8px; overflow: hidden;">
+                        <button type="button" class="admin-lang-btn active" data-admin-lang="en" style="padding: 8px 11px; border: none; background: #3B1C56; color: #fff; font-size: 12px; font-weight: 600; cursor: pointer;">EN</button>
+                        <button type="button" class="admin-lang-btn" data-admin-lang="am" style="padding: 8px 11px; border: none; background: #F8FAFC; color: #3B1C56; font-size: 12px; font-weight: 600; cursor: pointer;">አማ</button>
+                    </div>
+
+                    <div class="admin-profile-menu" style="position: relative;">
+                        <button type="button" id="adminAccountBtn" class="admin-profile" style="background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 8px; padding: 8px 12px; cursor: pointer; display: flex; align-items: center; gap: 8px; color: #3B1C56; font-weight: 600;">
+                            <i class="fa-solid fa-user-shield"></i>
+                            <span id="adminHeaderName" data-i18n="header.greeting">Hi 👋 Admin — እንኳን ደህና መጣሽ!</span>
+                            <i class="fa-solid fa-chevron-down" style="font-size: 12px;"></i>
+                        </button>
+
+                        <div id="adminAccountDropdown" style="display: none; position: absolute; right: 0; top: 112%; width: 230px; background: #fff; border: 1px solid #E2E8F0; border-radius: 10px; box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14); z-index: 1200; overflow: hidden;">
+                            <button type="button" id="openChangePasswordBtn" style="width: 100%; text-align: left; padding: 11px 14px; border: none; background: #fff; color: #1E293B; cursor: pointer; font-size: 13px;">
+                                <i class="fa-solid fa-key" style="margin-right: 8px; color: #3B1C56;"></i> <span data-i18n="menu.change_pw">Change Password</span>
+                            </button>
+                            <button type="button" id="refreshDashboardBtn" style="width: 100%; text-align: left; padding: 11px 14px; border: none; background: #fff; color: #1E293B; cursor: pointer; font-size: 13px;">
+                                <i class="fa-solid fa-rotate-right" style="margin-right: 8px; color: #0F766E;"></i> <span data-i18n="menu.refresh">Refresh Data</span>
+                            </button>
+                            <a href="index.html" target="_blank" style="display: block; padding: 11px 14px; color: #1E293B; text-decoration: none; font-size: 13px;">
+                                <i class="fa-solid fa-store" style="margin-right: 8px; color: #CA8A04;"></i> <span data-i18n="nav.shop">View Shop Site</span>
+                            </a>
+                            <hr style="margin: 0; border: none; border-top: 1px solid #E2E8F0;">
+                            <button type="button" id="logoutMenuBtn" style="width: 100%; text-align: left; padding: 11px 14px; border: none; background: #FEF2F2; color: #DC2626; cursor: pointer; font-size: 13px; font-weight: 600;">
+                                <i class="fa-solid fa-right-from-bracket" style="margin-right: 8px;"></i> <span data-i18n="menu.logout">Log Out</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- TAB 1: OVERVIEW -->
+            <section id="overview" class="tab-content active">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon purple"><i class="fa-solid fa-box"></i></div>
+                        <div class="stat-info">
+                            <h4 data-i18n="stat.total_products">ጠቅላላ የተመዘገቡ እቃዎች</h4>
+                            <h2 id="totalProductsCount">0</h2>
+                            <div id="productsTypeBreakdown" style="font-size: 12px; color: #475569; margin-top: 4px; line-height: 1.45;">
+                                Retail ስቶክ ድምር: <strong>0</strong><br>
+                                Wholesale ስቶክ ድምር: <strong>0</strong>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon gold"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                        <div class="stat-info">
+                            <h4 data-i18n="stat.low_stock">ያለቁ/የተቀነሱ እቃዎች</h4>
+                            <h2 id="lowStockCount">0</h2>
+                            <div id="lowStockTypeBreakdown" style="font-size: 12px; color: #92400E; margin-top: 4px; line-height: 1.45;">
+                                Retail (&lt;5): <strong>0</strong><br>
+                                Wholesale (&lt;5): <strong>0</strong>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon green"><i class="fa-solid fa-money-bill-wave"></i></div>
+                        <div class="stat-info">
+                            <h4 data-i18n="stat.today_sales">የዛሬ ጠቅላላ ሽያጭ (ብር)</h4>
+                            <h2 id="totalRevenue">0 ETB</h2>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon blue"><i class="fa-solid fa-cart-shopping"></i></div>
+                        <div class="stat-info">
+                            <h4 data-i18n="stat.orders">የገቡ ትዕዛዞች (Orders)</h4>
+                            <h2 id="totalOrdersCount">0</h2>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Category Totals Summary in Overview -->
+                <div style="margin-top: 25px; background: white; padding: 20px; border-radius: 10px; border: 1px solid #E2E8F0;">
+                    <h4 style="margin-bottom: 15px; color: #3B1C56;" data-i18n="overview.cat_totals">የእያንዳንዱ Category የእቃ ስቶክ ድምር (Category Totals)</h4>
+                    <div id="overviewCategorySummaryGrid" class="flex-grid-cards">
+                        <p style="color: #64748B;" data-i18n="loading.categories">የምድቦች ስቶክ መረጃ በመጫን ላይ...</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 2: PRODUCTS & STOCK (Updated with Retail & Wholesale Tabs) -->
+            <section id="products" class="tab-content">
+                <div class="section-actions">
+                    <h3 data-i18n="products.title">የእቃዎች ዝርዝር እና ስቶክ መቆጣጠሪያ</h3>
+                    <button type="button" class="btn-primary" id="openAddModalBtn"><i class="fa-solid fa-plus"></i> <span data-i18n="products.add_btn">አዲስ እቃ መዝግብ</span></button>
+                </div>
+
+                <!-- Product Type Sub-Navigation Tabs -->
+                <div class="sub-tabs" style="display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; border-bottom: 2px solid #E2E8F0; padding-bottom: 10px;">
+                    <button type="button" class="sub-tab-btn active" data-filter="retail" style="background: #3B1C56; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600;" data-i18n="subtab.retail">ችርቻሮ እቃዎች (Retail)</button>
+                    <button type="button" class="sub-tab-btn" data-filter="wholesale" style="background: #F4F6F9; color: #3B1C56; border: 1px solid #3B1C56; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600;" data-i18n="subtab.wholesale">የጅምላ እቃዎች (Wholesale)</button>
+                </div>
+
+                <div class="table-container scrollable-table">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th data-i18n="th.photo">ፎቶ</th>
+                                <th data-i18n="th.product_name">የእቃው ስም</th>
+                                <th data-i18n="th.category">ምድብ (Category)</th>
+                                <th data-i18n="th.type">አይነት (Type)</th>
+                                <th data-i18n="th.price">ዋጋ (ETB)</th>
+                                <th data-i18n="th.stock">ቀሪ ስቶክ (Stock &amp; Unit)</th>
+                                <th data-i18n="th.actions">እርምጃ (Actions)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="productTableBody">
+                            <!-- ከባክ-ኤንድ በራስ-ሰር ይሞላል -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- TAB 3: CATEGORIES -->
+            <section id="categories" class="tab-content">
+                <div class="section-actions">
+                    <h3 data-i18n="categories.title">የዕቃ ምድቦች ማስተዳደሪያ (Categories)</h3>
+                </div>
+                <div class="category-form-box">
+                    <form id="categoryForm">
+                        <div class="form-group">
+                            <label data-i18n="categories.new_label">አዲስ የምድብ ስም (Category Name)</label>
+                            <input type="text" id="catNameInput" data-i18n-placeholder="categories.ph" placeholder="ለምሳሌ: Building Materials, Stationery, Cleaning..." required>
+                        </div>
+                        <button type="submit" class="btn-primary" data-i18n="categories.create_btn">ምድብ ፍጠር (Create Category)</button>
+                    </form>
+                    <div class="category-list-box">
+                        <h4 data-i18n="categories.list_title">የተመዘገቡ ምድቦች</h4>
+                        <ul id="categoryListUl">
+                            <!-- ከባክ-ኤንድ በራስ-ሰር ይሞላል -->
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Per-Category Stock & Deducted/Low Stock Breakdown -->
+                <div style="margin-top: 25px; background: white; padding: 20px; border-radius: 10px; border: 1px solid #E2E8F0;">
+                    <h4 style="margin-bottom: 15px; color: #3B1C56;" data-i18n="categories.breakdown_title">በእያንዳንዱ Category ስር የተመዘገበ የእቃ ብዛት እና የቀነሱ/አነስተኛ ስቶክ እቃዎች</h4>
+                    <div id="categoryStockDetailsGrid" class="flex-grid-cards">
+                        <p style="color: #64748B;" data-i18n="loading.categories_list">የምድብ ዝርዝር በመጫን ላይ...</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 4: ORDERS & SALES -->
+            <section id="orders" class="tab-content">
+                <div class="section-actions">
+                    <h3 data-i18n="orders.title">የተሸጡ እቃዎች እና ትዕዛዞች ታሪክ (Sales &amp; Orders)</h3>
+                </div>
+                <div class="table-container scrollable-table">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th data-i18n="th.order_id">Order ID</th>
+                                <th data-i18n="th.customer">የደንበኛ ስም</th>
+                                <th data-i18n="th.phone_addr">ስልክ / አድራሻ</th>
+                                <th data-i18n="th.items">የታዘዙ እቃዎች</th>
+                                <th data-i18n="th.payment_tx">የክፍያ መንገድ &amp; Tx ID</th>
+                                <th data-i18n="th.total_etb">ጠቅላላ ዋጋ (ETB)</th>
+                                <th data-i18n="th.status">የክፍያ / ትዕዛዝ ሁኔታ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ordersTableBody">
+                            <!-- ከባክ-ኤንድ በራስ-ሰር ይሞላል -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- TAB 5: ዱቤ / CREDIT -->
+            <section id="credits" class="tab-content">
+                <div class="section-actions">
+                    <h3 data-i18n="credits.title">የደንበኞች የዱቤ መዝገብ እና ክፍያ መቆጣጠሪያ (Credit Ledger)</h3>
+                    <button type="button" class="btn-primary" id="openAddCreditModalBtn"><i class="fa-solid fa-user-plus"></i> <span data-i18n="credits.add_btn">አዲስ የዱቤ ሽያጭ መዝግብ</span></button>
+                </div>
+
+                <!-- Credit Summary Cards -->
+                <div class="stats-grid" style="margin-bottom: 20px;">
+                    <div class="stat-card">
+                        <div class="stat-icon purple"><i class="fa-solid fa-users"></i></div>
+                        <div class="stat-info">
+                            <h4 data-i18n="credit.customers">የዱቤ ደንበኞች ብዛት</h4>
+                            <h2 id="creditCustomersCount">0</h2>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon gold"><i class="fa-solid fa-file-invoice-dollar"></i></div>
+                        <div class="stat-info">
+                            <h4 data-i18n="credit.total_given">ጠቅላላ የዱቤ መጠን (ETB)</h4>
+                            <h2 id="totalCreditGiven">0.00 ETB</h2>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon green"><i class="fa-solid fa-hand-holding-dollar"></i></div>
+                        <div class="stat-info">
+                            <h4 data-i18n="credit.paid">የተከፈለ / ቀሪ ዕዳ (ETB)</h4>
+                            <h2 id="totalCreditPaid">0.00 ETB</h2>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon blue"><i class="fa-solid fa-scale-unbalanced"></i></div>
+                        <div class="stat-info">
+                            <h4 data-i18n="credit.remaining">ቀሪ የዱቤ ዕዳ (ETB)</h4>
+                            <h2 id="totalCreditRemaining">0.00 ETB</h2>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Credit Customers Table (7 Clear Columns) -->
+                <div class="table-container scrollable-table">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th data-i18n="th.customer">ደንበኛ ስም</th>
+                                <th data-i18n="th.phone_item">ስልክ / የተወሰደ እቃ</th>
+                                <th data-i18n="th.total_credit">ጠቅላላ ዱቤ</th>
+                                <th data-i18n="th.paid">የተከፈለ</th>
+                                <th data-i18n="th.remaining">ቀሪ ዕዳ</th>
+                                <th data-i18n="th.status_short">ሁኔታ</th>
+                                <th data-i18n="th.record_pay">ክፍያ መዝግብ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="creditsTableBody">
+                            <!-- ከባክ-ኤንድ በራስ-ሰር ይሞላል -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Change Password Modal -->
+    <div class="modal" id="changePasswordModal">
+        <div class="modal-content modal-scrollable" style="max-width: 420px;">
+            <div class="modal-header">
+                <h3 data-i18n="pw.title">Password ቀይር (Change Password)</h3>
+                <button type="button" id="closeChangePasswordModalBtn">&times;</button>
+            </div>
+            <form id="changePasswordForm" class="modal-body-scroll">
+                <div class="form-group">
+                    <label data-i18n="pw.current">የአሁኑ Password</label>
+                    <input type="password" id="currentAdminPassword" required>
+                </div>
+                <div class="form-group">
+                    <label data-i18n="pw.new">አዲስ Password (ቢያንስ 6 ቁምፊ)</label>
+                    <input type="password" id="newAdminPassword" minlength="6" required>
+                </div>
+                <div class="form-group">
+                    <label data-i18n="pw.confirm">አዲስ Password ያረጋግጡ</label>
+                    <input type="password" id="confirmAdminPassword" minlength="6" required>
+                </div>
+                <button type="submit" class="btn-primary full-width" data-i18n="pw.save">Password አስቀምጥ</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Category Details Modal (Overview ካርድ ሲጫን የሚከፈት) -->
+    <div class="modal" id="categoryDetailModal">
+        <div class="modal-content modal-scrollable" style="max-width: 680px;">
+            <div class="modal-header">
+                <h3 id="categoryDetailTitle">Category Details</h3>
+                <button type="button" id="closeCategoryDetailModalBtn">&times;</button>
+            </div>
+            <div class="modal-body-scroll">
+                <div id="categoryDetailSummary" style="margin-bottom: 14px; color: #475569; font-size: 14px;"></div>
+                <div class="table-container scrollable-table" style="box-shadow: none; padding: 0;">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th data-i18n="th.item">እቃ</th>
+                                <th data-i18n="th.type_short">አይነት</th>
+                                <th data-i18n="th.price_short">ዋጋ</th>
+                                <th data-i18n="th.stock_short">ስቶክ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="categoryDetailTableBody">
+                            <!-- በ JavaScript ይሞላል -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Product Modal (Updated with Unit, Type & Price) -->
+    <div class="modal" id="productModal">
+        <div class="modal-content modal-scrollable">
+            <div class="modal-header">
+                <h3 data-i18n="prod_modal.title">አዲስ እቃ መመዝገቢያ</h3>
+                <button type="button" id="closeModalBtn">&times;</button>
+            </div>
+            <form id="addProductForm" class="modal-body-scroll">
+                <div class="form-group">
+                    <label data-i18n="prod_modal.name">የእቃው ስም (Product Name)</label>
+                    <input type="text" name="name" id="pName" data-i18n-placeholder="prod_modal.name_ph" placeholder="ለምሳሌ: Cement, Pen, Cable..." required>
+                </div>
+                <div class="form-group">
+                    <label data-i18n="prod_modal.category">ምድብ (Category)</label>
+                    <select name="category_id" id="pCategory" required>
+                        <option value="" data-i18n="prod_modal.cat_empty">-- መጀመሪያ ምድብ ይፍጠሩ --</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label data-i18n="prod_modal.type">የእቃው ሽያጭ አይነት (Product Type)</label>
+                    <select name="product_type" id="pType" required>
+                        <option value="retail" data-i18n="type.retail_opt">ችርቻሮ (Retail)</option>
+                        <option value="wholesale" data-i18n="type.wholesale_opt">ጅምላ (Wholesale)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label data-i18n="prod_modal.unit">መለኪያ (Unit / መለኪያ አሃድ)</label>
+                    <input type="text" name="unit" id="pUnit" list="unitSuggestions" value="pcs" data-i18n-placeholder="prod_modal.unit_ph" placeholder="ለምሳሌ: pcs, kg, pack, dozen, meter..." required>
+                    <datalist id="unitSuggestions">
+                        <option value="pcs">
+                        <option value="kg">
+                        <option value="pack">
+                        <option value="dozen">
+                        <option value="box">
+                        <option value="meter">
+                        <option value="liter">
+                        <option value="quintal">
+                    </datalist>
+                </div>
+                <div class="form-group">
+                    <label data-i18n="prod_modal.price">ዋጋ በብር (Price in ETB)</label>
+                    <input type="number" step="0.01" name="price" id="pPrice" placeholder="150" required>
+                </div>
+                <div class="form-group">
+                    <label data-i18n="prod_modal.stock">የስቶክ ብዛት (Stock Quantity)</label>
+                    <input type="number" step="any" name="stock_quantity" id="pStock" placeholder="50" required>
+                </div>
+                <div class="form-group">
+                    <label data-i18n="prod_modal.image">የእቃው ፎቶ (Upload Image)</label>
+                    <input type="file" name="image" id="pImageFile" accept="image/*">
+                </div>
+                <button type="submit" class="btn-primary full-width" data-i18n="prod_modal.save">እቃውን መዝግብ (Save Product)</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Credit Sale Modal -->
+    <div class="modal" id="addCreditModal">
+        <div class="modal-content modal-scrollable">
+            <div class="modal-header">
+                <h3 data-i18n="credit_modal.title">አዲስ የዱቤ ሽያጭ መዝግብ</h3>
+                <button type="button" id="closeAddCreditModalBtn">&times;</button>
+            </div>
+            <form id="addCreditForm" class="modal-body-scroll">
+                <div class="form-group">
+                    <label data-i18n="credit_modal.name">የደንበኛ ሙሉ ስም</label>
+                    <input type="text" id="creditCustName" data-i18n-placeholder="credit_modal.name_ph" placeholder="ለምሳሌ: Dawit Mekonnen" required>
+                </div>
+                <div class="form-group">
+                    <label data-i18n="credit_modal.phone">ስልክ ቁጥር</label>
+                    <input type="tel" id="creditCustPhone" placeholder="0911000000" required>
+                </div>
+                <div class="form-group">
+                    <label data-i18n="credit_modal.item">የተወሰደ እቃ / ማስታወሻ</label>
+                    <input type="text" id="creditItemNote" data-i18n-placeholder="credit_modal.item_ph" placeholder="ለምሳሌ: 5 bags Cement, 2 packs A4" required>
+                </div>
+                <div class="form-group">
+                    <label data-i18n="credit_modal.total">ጠቅላላ የዱቤ ዋጋ (ETB)</label>
+                    <input type="number" step="0.01" min="1" id="creditTotalAmount" placeholder="2500.00" required>
+                </div>
+                <div class="form-group">
+                    <label data-i18n="credit_modal.initial">በቅድሚያ የተከፈለ ገንዘብ (Optional Partial Payment - ETB)</label>
+                    <input type="number" step="0.01" min="0" value="0" id="creditInitialPaid" placeholder="0.00">
+                </div>
+                <button type="submit" class="btn-primary full-width" data-i18n="credit_modal.save">የዱቤ መዝገብ አስቀምጥ</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Record Partial / Full Credit Payment Modal -->
+    <div class="modal" id="payCreditModal">
+        <div class="modal-content modal-scrollable">
+            <div class="modal-header">
+                <h3 data-i18n="pay_modal.title">የዱቤ ክፍያ መዝግብ (ከፊል ወይም ሙሉ)</h3>
+                <button type="button" id="closePayCreditModalBtn">&times;</button>
+            </div>
+            <form id="payCreditForm" class="modal-body-scroll">
+                <input type="hidden" id="payCreditId">
+                <p id="payCreditCustomerInfo" style="margin-bottom: 8px; font-weight: 600; color: #3B1C56;"></p>
+                <p id="payCreditRemainingInfo" style="margin-bottom: 12px; color: #DC2626; font-weight: 600;"></p>
+                <div id="creditHistoryBox" style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px; padding: 10px; margin-bottom: 14px; font-size: 12px; color: #475569; display: none;"></div>
+                <div class="form-group">
+                    <label data-i18n="pay_modal.amount">የተከፈለ ገንዘብ መጠን (Amount Paid - ETB)</label>
+                    <input type="number" step="0.01" min="0.01" id="payCreditAmount" data-i18n-placeholder="pay_modal.amount_ph" placeholder="ለምሳሌ: 500" required>
+                </div>
+                <div class="form-group">
+                    <label data-i18n="pay_modal.method">የክፍያ መንገድ</label>
+                    <select id="payCreditMethod">
+                        <option value="Cash" data-i18n="pay_method.cash">Cash (ጥሬ ገንዘብ)</option>
+                        <option value="Telebirr">Telebirr</option>
+                        <option value="Bank Transfer" data-i18n="pay_method.bank">Bank Transfer</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label data-i18n="pay_modal.note">ማስታወሻ (Optional Note)</label>
+                    <input type="text" id="payCreditNote" data-i18n-placeholder="pay_modal.note_ph" placeholder="ለምሳሌ: ከፊል ክፍያ">
+                </div>
+                <button type="submit" class="btn-primary full-width" data-i18n="pay_modal.save">ክፍያውን መዝግብ</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="admin.script.js"></script>
+</body>
+</html>

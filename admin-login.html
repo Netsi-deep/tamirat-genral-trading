@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login - Tamirat &amp; Netsanet Stationery</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="login.style.css">
+</head>
+<body>
+
+    <div class="login-wrapper">
+        <div class="login-card">
+            <div class="login-header">
+                <div class="lock-icon">
+                    <i class="fa-solid fa-user-lock"></i>
+                </div>
+                <h2>T&amp;N Admin Portal</h2>
+                <p id="welcomeGreeting">Hi 👋 Enter your credentials to access the admin dashboard</p>
+            </div>
+
+            <!-- Error message box -->
+            <div id="errorMessage" class="error-box" style="display: none;">
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <span id="errorText">Invalid username or password!</span>
+            </div>
+
+            <form id="adminLoginForm">
+                <div class="input-group">
+                    <label for="username">Username</label>
+                    <div class="input-field">
+                        <i class="fa-solid fa-user"></i>
+                        <input type="text" id="username" placeholder="Enter username" required autocomplete="username">
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label for="password">Password</label>
+                    <div class="input-field">
+                        <i class="fa-solid fa-key"></i>
+                        <input type="password" id="password" placeholder="Enter password" required autocomplete="current-password">
+                        <button type="button" id="togglePassword" class="eye-btn" title="Show/Hide Password">
+                            <i class="fa-regular fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; margin-bottom: 12px;">
+                    <button type="button" id="openForgotPasswordBtn" style="background: none; border: none; color: #3B1C56; font-size: 13px; font-weight: 600; cursor: pointer; padding: 0;">
+                        Forgot Password?
+                    </button>
+                </div>
+
+                <button type="submit" id="loginSubmitBtn" class="login-btn">
+                    Login <i class="fa-solid fa-arrow-right-to-bracket"></i>
+                </button>
+            </form>
+
+            <div class="login-footer">
+                <a href="index1.html"><i class="fa-solid fa-arrow-left"></i> Back to Main Store</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Forgot / Reset Password Modal -->
+    <div id="forgotPasswordModal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); align-items: center; justify-content: center; padding: 16px; z-index: 9999;">
+        <div class="login-card" style="position: relative; max-width: 420px; width: 100%;">
+            <div class="login-header" style="margin-bottom: 16px;">
+                <h3>Reset Password</h3>
+                <p>Verify your current password to set a new password</p>
+            </div>
+
+            <div id="forgotMessage" style="display: none; padding: 10px 12px; border-radius: 8px; font-size: 13px; margin-bottom: 12px;"></div>
+
+            <form id="forgotPasswordForm">
+                <div class="input-group">
+                    <label for="resetUsername">Username</label>
+                    <div class="input-field">
+                        <i class="fa-solid fa-user"></i>
+                        <input type="text" id="resetUsername" value="admin" required>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label for="currentPasswordReset">Current Password</label>
+                    <div class="input-field">
+                        <i class="fa-solid fa-lock"></i>
+                        <input type="password" id="currentPasswordReset" placeholder="Current password" required>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label for="newPasswordReset">New Password (at least 6 characters)</label>
+                    <div class="input-field">
+                        <i class="fa-solid fa-key"></i>
+                        <input type="password" id="newPasswordReset" minlength="6" placeholder="New password" required>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label for="confirmPasswordReset">Confirm New Password</label>
+                    <div class="input-field">
+                        <i class="fa-solid fa-check"></i>
+                        <input type="password" id="confirmPasswordReset" minlength="6" placeholder="Re-enter new password" required>
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 10px; margin-top: 14px;">
+                    <button type="button" id="closeForgotPasswordBtn" style="flex: 1; padding: 11px; border: 1px solid #CBD5E1; background: #fff; color: #334155; border-radius: 8px; font-weight: 600; cursor: pointer;">
+                        Cancel
+                    </button>
+                    <button type="submit" id="forgotSubmitBtn" class="login-btn" style="flex: 2;">
+                        Change Password
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="login.script.js"></script>
+</body>
+</html>
