@@ -31,7 +31,7 @@
                 </a>
             </div>
 
-            <!-- Right: Search Space, Wishlist, Cart & Language Switcher -->
+            <!-- Right: Search Space, Wishlist, Cart, Language & Theme Switcher -->
             <div class="header-right-actions">
                 <div class="search-box">
                     <input type="text" id="searchInput" data-i18n-placeholder="search.ph" placeholder="Search trading items...">
@@ -58,12 +58,22 @@
                     <button type="button" class="lang-btn active" data-lang="en" style="padding:6px 10px; border:none; background:#3B1C56; color:#fff; font-size:12px; font-weight:600; cursor:pointer;">EN</button>
                     <button type="button" class="lang-btn" data-lang="am" style="padding:6px 10px; border:none; background:#F8FAFC; color:#3B1C56; font-size:12px; font-weight:600; cursor:pointer;">አማ</button>
                 </div>
+
+                <!-- Dark / Light Theme Toggle -->
+                <button type="button" id="themeToggle" class="theme-toggle" aria-label="Toggle Dark Mode" title="Toggle Dark/Light Theme">
+                    <i class="fa-solid fa-moon"></i>
+                </button>
             </div>
         </div>
 
         <!-- Navigation Tabs -->
         <nav class="navbar">
-            <div class="container">
+            <div class="container navbar-inner">
+                <button type="button" class="menu-toggle" id="menuToggle" aria-label="Toggle Menu" aria-expanded="false" aria-controls="navLinks">
+                    <i class="fa-solid fa-bars"></i>
+                    <span class="menu-toggle-label">Menu</span>
+                </button>
+
                 <ul class="nav-links" id="navLinks">
                     <li><a href="#home" class="active" data-i18n="nav.home">Home</a></li>
                     <li><a href="#retailSection" data-i18n="nav.retail">Retail Shopping</a></li>
@@ -202,7 +212,7 @@
             <h2 class="section-title"><i class="fa-solid fa-bag-shopping" style="color: #EAB308;"></i> <span data-i18n="checkout.heading">Guest Checkout &amp; Order Form</span></h2>
             <p style="text-align: center; color: #64748B; margin-bottom: 30px;" data-i18n="checkout.subtitle">Review your selected items and total order amount, then fill in your delivery details.</p>
 
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(59,28,86,0.05); border: 1px solid #E2E8F0;">
+            <div class="checkout-card" style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(59,28,86,0.05); border: 1px solid #E2E8F0;">
                 
                 <!-- Left: Cart Summary -->
                 <div>

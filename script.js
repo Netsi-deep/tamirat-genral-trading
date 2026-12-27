@@ -1,7 +1,8 @@
 // --- Global State ---
-const API_BASE_URL = 'http://127.0.0.1:8000/api';
-const SERVER_URL = 'http://127.0.0.1:8000';
+const API_BASE_URL = 'https://tamirat-genral-trading.onrender.com/api';
+const SERVER_URL = 'https://tamirat-genral-trading.onrender.com';
 const LANG_STORAGE_KEY = 'tgt_lang';
+const THEME_STORAGE_KEY = 'tgt_theme';
 
 let cart = [];
 let products = [];
@@ -440,8 +441,67 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
     }
 }
 
+// --- Hamburger Menu & Dark/Light Theme Toggle ---
+function initMobileMenu() {
+    const menuToggle = document.getElementById('menuToggle');
+    const navLinks = document.getElementById('navLinks');
+    if (!menuToggle || !navLinks) return;
+
+    const setMenuState = (open) => {
+        navLinks.classList.toggle('active', open);
+        menuToggle.setAttribute('aria-expanded', String(open));
+        const icon = menuToggle.querySelector('i');
+        if (icon) {
+            icon.className = open ? 'fa-solid fa-xmark' : 'fa-solid fa-bars';
+        }
+    };
+
+    menuToggle.addEventListener('click', () => {
+        setMenuState(!navLinks.classList.contains('active'));
+    });
+
+    navLinks.querySelectorAll('a').forEach((link) => {
+        link.addEventListener('click', () => setMenuState(false));
+    });
+}
+
+function initThemeToggle() {
+    const themeToggle = document.getElementById('themeToggle');
+    let savedTheme = 'light';
+    try {
+        savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || 'light';
+    } catch (_) {}
+
+    const applyTheme = (theme) => {
+        const isDark = theme === 'dark';
+        document.body.classList.toggle('dark-theme', isDark);
+        document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+        if (themeToggle) {
+            const icon = themeToggle.querySelector('i');
+            if (icon) {
+                icon.className = isDark ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+            }
+        }
+    };
+
+    applyTheme(savedTheme);
+
+    if (themeToggle) {
+        themeToggle.addEventListener('click', () => {
+            const nextTheme = document.body.classList.contains('dark-theme') ? 'light' : 'dark';
+            applyTheme(nextTheme);
+            try {
+                localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
+            } catch (_) {}
+        });
+    }
+}
+
 // --- DOM Loaded Event ---
 document.addEventListener('DOMContentLoaded', () => {
+    initMobileMenu();
+    initThemeToggle();
+
     const wishlistCountEl = document.getElementById('wishlistCount');
     const wishlistBtn = document.getElementById('wishlistBtn');
     const searchInput = document.getElementById('searchInput');
