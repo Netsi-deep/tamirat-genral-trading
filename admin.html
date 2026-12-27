@@ -9,10 +9,11 @@
     <link rel="stylesheet" href="admin.style.css">
 </head>
 <body>
+    <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
 
     <div class="admin-container">
         <!-- Sidebar Navigation -->
-        <aside class="sidebar">
+        <aside id="adminSidebar" class="sidebar" aria-label="Admin Navigation">
             <div class="sidebar-brand">
                 <h2>TGT Admin</h2>
                 <p data-i18n="sidebar.subtitle">General Trading Manager</p>
@@ -31,38 +32,47 @@
         <main class="main-content">
             <!-- Top Header -->
             <header class="admin-header">
-                <div class="header-title">
-                    <h3 id="pageTitle" data-i18n="page.overview">Dashboard Overview</h3>
-                    <p data-i18n="header.welcome">እንኳን ደህና መጣሽ, የሱቁ ባለቤት!</p>
+                <div class="header-left">
+                    <button type="button" id="menuToggle" class="admin-menu-toggle" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="adminSidebar">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                    <div class="header-title">
+                        <h3 id="pageTitle" data-i18n="page.overview">Dashboard Overview</h3>
+                        <p data-i18n="header.welcome">እንኳን ደህና መጣሽ, የሱቁ ባለቤት!</p>
+                    </div>
                 </div>
 
-                <!-- Right Controls: Language Switcher + Account Dropdown Menu -->
-                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                    <div class="admin-lang-switch" role="group" aria-label="Admin Language" style="display: inline-flex; border: 1px solid #CBD5E1; border-radius: 8px; overflow: hidden;">
-                        <button type="button" class="admin-lang-btn active" data-admin-lang="en" style="padding: 8px 11px; border: none; background: #3B1C56; color: #fff; font-size: 12px; font-weight: 600; cursor: pointer;">EN</button>
-                        <button type="button" class="admin-lang-btn" data-admin-lang="am" style="padding: 8px 11px; border: none; background: #F8FAFC; color: #3B1C56; font-size: 12px; font-weight: 600; cursor: pointer;">አማ</button>
+                <!-- Right Controls: Theme Toggle + Language Switcher + Account Dropdown Menu -->
+                <div class="header-controls">
+                    <button type="button" id="themeToggle" class="admin-theme-toggle" aria-label="Toggle dark or light theme" title="Toggle theme">
+                        <i class="fa-solid fa-moon"></i>
+                    </button>
+
+                    <div class="admin-lang-switch" role="group" aria-label="Admin Language">
+                        <button type="button" class="admin-lang-btn active" data-admin-lang="en">EN</button>
+                        <button type="button" class="admin-lang-btn" data-admin-lang="am">አማ</button>
                     </div>
 
-                    <div class="admin-profile-menu" style="position: relative;">
-                        <button type="button" id="adminAccountBtn" class="admin-profile" style="background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 8px; padding: 8px 12px; cursor: pointer; display: flex; align-items: center; gap: 8px; color: #3B1C56; font-weight: 600;">
+                    <div class="admin-profile-menu">
+                        <button type="button" id="adminAccountBtn" class="admin-profile" aria-expanded="false" aria-controls="adminAccountDropdown">
                             <i class="fa-solid fa-user-shield"></i>
                             <span id="adminHeaderName" data-i18n="header.greeting">Hi 👋 Admin — እንኳን ደህና መጣሽ!</span>
-                            <i class="fa-solid fa-chevron-down" style="font-size: 12px;"></i>
+                            <i class="fa-solid fa-chevron-down"></i>
                         </button>
 
-                        <div id="adminAccountDropdown" style="display: none; position: absolute; right: 0; top: 112%; width: 230px; background: #fff; border: 1px solid #E2E8F0; border-radius: 10px; box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14); z-index: 1200; overflow: hidden;">
-                            <button type="button" id="openChangePasswordBtn" style="width: 100%; text-align: left; padding: 11px 14px; border: none; background: #fff; color: #1E293B; cursor: pointer; font-size: 13px;">
-                                <i class="fa-solid fa-key" style="margin-right: 8px; color: #3B1C56;"></i> <span data-i18n="menu.change_pw">Change Password</span>
+                        <div id="adminAccountDropdown" class="admin-dropdown">
+                            <button type="button" id="openChangePasswordBtn" class="dropdown-item">
+                                <i class="fa-solid fa-key"></i> <span data-i18n="menu.change_pw">Change Password</span>
                             </button>
-                            <button type="button" id="refreshDashboardBtn" style="width: 100%; text-align: left; padding: 11px 14px; border: none; background: #fff; color: #1E293B; cursor: pointer; font-size: 13px;">
-                                <i class="fa-solid fa-rotate-right" style="margin-right: 8px; color: #0F766E;"></i> <span data-i18n="menu.refresh">Refresh Data</span>
+                            <button type="button" id="refreshDashboardBtn" class="dropdown-item">
+                                <i class="fa-solid fa-rotate-right"></i> <span data-i18n="menu.refresh">Refresh Data</span>
                             </button>
-                            <a href="index.html" target="_blank" style="display: block; padding: 11px 14px; color: #1E293B; text-decoration: none; font-size: 13px;">
-                                <i class="fa-solid fa-store" style="margin-right: 8px; color: #CA8A04;"></i> <span data-i18n="nav.shop">View Shop Site</span>
+                            <a href="index.html" target="_blank" class="dropdown-item">
+                                <i class="fa-solid fa-store"></i> <span data-i18n="nav.shop">View Shop Site</span>
                             </a>
-                            <hr style="margin: 0; border: none; border-top: 1px solid #E2E8F0;">
-                            <button type="button" id="logoutMenuBtn" style="width: 100%; text-align: left; padding: 11px 14px; border: none; background: #FEF2F2; color: #DC2626; cursor: pointer; font-size: 13px; font-weight: 600;">
-                                <i class="fa-solid fa-right-from-bracket" style="margin-right: 8px;"></i> <span data-i18n="menu.logout">Log Out</span>
+                            <hr class="dropdown-divider">
+                            <button type="button" id="logoutMenuBtn" class="dropdown-item danger">
+                                <i class="fa-solid fa-right-from-bracket"></i> <span data-i18n="menu.logout">Log Out</span>
                             </button>
                         </div>
                     </div>
@@ -77,7 +87,7 @@
                         <div class="stat-info">
                             <h4 data-i18n="stat.total_products">ጠቅላላ የተመዘገቡ እቃዎች</h4>
                             <h2 id="totalProductsCount">0</h2>
-                            <div id="productsTypeBreakdown" style="font-size: 12px; color: #475569; margin-top: 4px; line-height: 1.45;">
+                            <div id="productsTypeBreakdown" class="stat-subtext">
                                 Retail ስቶክ ድምር: <strong>0</strong><br>
                                 Wholesale ስቶክ ድምር: <strong>0</strong>
                             </div>
@@ -88,7 +98,7 @@
                         <div class="stat-info">
                             <h4 data-i18n="stat.low_stock">ያለቁ/የተቀነሱ እቃዎች</h4>
                             <h2 id="lowStockCount">0</h2>
-                            <div id="lowStockTypeBreakdown" style="font-size: 12px; color: #92400E; margin-top: 4px; line-height: 1.45;">
+                            <div id="lowStockTypeBreakdown" class="stat-subtext warn">
                                 Retail (&lt;5): <strong>0</strong><br>
                                 Wholesale (&lt;5): <strong>0</strong>
                             </div>
@@ -111,15 +121,15 @@
                 </div>
 
                 <!-- Category Totals Summary in Overview -->
-                <div style="margin-top: 25px; background: white; padding: 20px; border-radius: 10px; border: 1px solid #E2E8F0;">
-                    <h4 style="margin-bottom: 15px; color: #3B1C56;" data-i18n="overview.cat_totals">የእያንዳንዱ Category የእቃ ስቶክ ድምር (Category Totals)</h4>
+                <div class="admin-panel-card">
+                    <h4 class="panel-heading" data-i18n="overview.cat_totals">የእያንዳንዱ Category የእቃ ስቶክ ድምር (Category Totals)</h4>
                     <div id="overviewCategorySummaryGrid" class="flex-grid-cards">
-                        <p style="color: #64748B;" data-i18n="loading.categories">የምድቦች ስቶክ መረጃ በመጫን ላይ...</p>
+                        <p class="muted-text" data-i18n="loading.categories">የምድቦች ስቶክ መረጃ በመጫን ላይ...</p>
                     </div>
                 </div>
             </section>
 
-            <!-- TAB 2: PRODUCTS & STOCK (Updated with Retail & Wholesale Tabs) -->
+            <!-- TAB 2: PRODUCTS & STOCK -->
             <section id="products" class="tab-content">
                 <div class="section-actions">
                     <h3 data-i18n="products.title">የእቃዎች ዝርዝር እና ስቶክ መቆጣጠሪያ</h3>
@@ -127,9 +137,9 @@
                 </div>
 
                 <!-- Product Type Sub-Navigation Tabs -->
-                <div class="sub-tabs" style="display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; border-bottom: 2px solid #E2E8F0; padding-bottom: 10px;">
-                    <button type="button" class="sub-tab-btn active" data-filter="retail" style="background: #3B1C56; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600;" data-i18n="subtab.retail">ችርቻሮ እቃዎች (Retail)</button>
-                    <button type="button" class="sub-tab-btn" data-filter="wholesale" style="background: #F4F6F9; color: #3B1C56; border: 1px solid #3B1C56; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600;" data-i18n="subtab.wholesale">የጅምላ እቃዎች (Wholesale)</button>
+                <div class="sub-tabs">
+                    <button type="button" class="sub-tab-btn active" data-filter="retail" data-i18n="subtab.retail">ችርቻሮ እቃዎች (Retail)</button>
+                    <button type="button" class="sub-tab-btn" data-filter="wholesale" data-i18n="subtab.wholesale">የጅምላ እቃዎች (Wholesale)</button>
                 </div>
 
                 <div class="table-container scrollable-table">
@@ -145,9 +155,7 @@
                                 <th data-i18n="th.actions">እርምጃ (Actions)</th>
                             </tr>
                         </thead>
-                        <tbody id="productTableBody">
-                            <!-- ከባክ-ኤንድ በራስ-ሰር ይሞላል -->
-                        </tbody>
+                        <tbody id="productTableBody"></tbody>
                     </table>
                 </div>
             </section>
@@ -167,17 +175,15 @@
                     </form>
                     <div class="category-list-box">
                         <h4 data-i18n="categories.list_title">የተመዘገቡ ምድቦች</h4>
-                        <ul id="categoryListUl">
-                            <!-- ከባክ-ኤንድ በራስ-ሰር ይሞላል -->
-                        </ul>
+                        <ul id="categoryListUl"></ul>
                     </div>
                 </div>
 
                 <!-- Per-Category Stock & Deducted/Low Stock Breakdown -->
-                <div style="margin-top: 25px; background: white; padding: 20px; border-radius: 10px; border: 1px solid #E2E8F0;">
-                    <h4 style="margin-bottom: 15px; color: #3B1C56;" data-i18n="categories.breakdown_title">በእያንዳንዱ Category ስር የተመዘገበ የእቃ ብዛት እና የቀነሱ/አነስተኛ ስቶክ እቃዎች</h4>
+                <div class="admin-panel-card">
+                    <h4 class="panel-heading" data-i18n="categories.breakdown_title">በእያንዳንዱ Category ስር የተመዘገበ የእቃ ብዛት እና የቀነሱ/አነስተኛ ስቶክ እቃዎች</h4>
                     <div id="categoryStockDetailsGrid" class="flex-grid-cards">
-                        <p style="color: #64748B;" data-i18n="loading.categories_list">የምድብ ዝርዝር በመጫን ላይ...</p>
+                        <p class="muted-text" data-i18n="loading.categories_list">የምድብ ዝርዝር በመጫን ላይ...</p>
                     </div>
                 </div>
             </section>
@@ -200,9 +206,7 @@
                                 <th data-i18n="th.status">የክፍያ / ትዕዛዝ ሁኔታ</th>
                             </tr>
                         </thead>
-                        <tbody id="ordersTableBody">
-                            <!-- ከባክ-ኤንድ በራስ-ሰር ይሞላል -->
-                        </tbody>
+                        <tbody id="ordersTableBody"></tbody>
                     </table>
                 </div>
             </section>
@@ -215,7 +219,7 @@
                 </div>
 
                 <!-- Credit Summary Cards -->
-                <div class="stats-grid" style="margin-bottom: 20px;">
+                <div class="stats-grid credit-stats-grid">
                     <div class="stat-card">
                         <div class="stat-icon purple"><i class="fa-solid fa-users"></i></div>
                         <div class="stat-info">
@@ -246,7 +250,7 @@
                     </div>
                 </div>
 
-                <!-- Credit Customers Table (7 Clear Columns) -->
+                <!-- Credit Customers Table -->
                 <div class="table-container scrollable-table">
                     <table class="admin-table">
                         <thead>
@@ -260,9 +264,7 @@
                                 <th data-i18n="th.record_pay">ክፍያ መዝግብ</th>
                             </tr>
                         </thead>
-                        <tbody id="creditsTableBody">
-                            <!-- ከባክ-ኤንድ በራስ-ሰር ይሞላል -->
-                        </tbody>
+                        <tbody id="creditsTableBody"></tbody>
                     </table>
                 </div>
             </section>
@@ -271,7 +273,7 @@
 
     <!-- Change Password Modal -->
     <div class="modal" id="changePasswordModal">
-        <div class="modal-content modal-scrollable" style="max-width: 420px;">
+        <div class="modal-content modal-scrollable modal-sm">
             <div class="modal-header">
                 <h3 data-i18n="pw.title">Password ቀይር (Change Password)</h3>
                 <button type="button" id="closeChangePasswordModalBtn">&times;</button>
@@ -294,16 +296,16 @@
         </div>
     </div>
 
-    <!-- Category Details Modal (Overview ካርድ ሲጫን የሚከፈት) -->
+    <!-- Category Details Modal -->
     <div class="modal" id="categoryDetailModal">
-        <div class="modal-content modal-scrollable" style="max-width: 680px;">
+        <div class="modal-content modal-scrollable modal-lg">
             <div class="modal-header">
                 <h3 id="categoryDetailTitle">Category Details</h3>
                 <button type="button" id="closeCategoryDetailModalBtn">&times;</button>
             </div>
             <div class="modal-body-scroll">
-                <div id="categoryDetailSummary" style="margin-bottom: 14px; color: #475569; font-size: 14px;"></div>
-                <div class="table-container scrollable-table" style="box-shadow: none; padding: 0;">
+                <div id="categoryDetailSummary" class="modal-summary-note"></div>
+                <div class="table-container scrollable-table no-shadow">
                     <table class="admin-table">
                         <thead>
                             <tr>
@@ -313,16 +315,14 @@
                                 <th data-i18n="th.stock_short">ስቶክ</th>
                             </tr>
                         </thead>
-                        <tbody id="categoryDetailTableBody">
-                            <!-- በ JavaScript ይሞላል -->
-                        </tbody>
+                        <tbody id="categoryDetailTableBody"></tbody>
                     </table>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Add Product Modal (Updated with Unit, Type & Price) -->
+    <!-- Add Product Modal -->
     <div class="modal" id="productModal">
         <div class="modal-content modal-scrollable">
             <div class="modal-header">
@@ -420,9 +420,9 @@
             </div>
             <form id="payCreditForm" class="modal-body-scroll">
                 <input type="hidden" id="payCreditId">
-                <p id="payCreditCustomerInfo" style="margin-bottom: 8px; font-weight: 600; color: #3B1C56;"></p>
-                <p id="payCreditRemainingInfo" style="margin-bottom: 12px; color: #DC2626; font-weight: 600;"></p>
-                <div id="creditHistoryBox" style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px; padding: 10px; margin-bottom: 14px; font-size: 12px; color: #475569; display: none;"></div>
+                <p id="payCreditCustomerInfo" class="modal-customer-info"></p>
+                <p id="payCreditRemainingInfo" class="modal-remaining-info"></p>
+                <div id="creditHistoryBox" class="credit-history-box"></div>
                 <div class="form-group">
                     <label data-i18n="pay_modal.amount">የተከፈለ ገንዘብ መጠን (Amount Paid - ETB)</label>
                     <input type="number" step="0.01" min="0.01" id="payCreditAmount" data-i18n-placeholder="pay_modal.amount_ph" placeholder="ለምሳሌ: 500" required>
@@ -445,5 +445,69 @@
     </div>
 
     <script src="admin.script.js"></script>
+    <script>
+        (() => {
+            const THEME_KEY = 'tgt_admin_theme';
+            const sidebar = document.getElementById('adminSidebar');
+            const menuToggle = document.getElementById('menuToggle');
+            const backdrop = document.getElementById('sidebarBackdrop');
+            const themeToggle = document.getElementById('themeToggle');
+            const accountBtn = document.getElementById('adminAccountBtn');
+            const dropdown = document.getElementById('adminAccountDropdown');
+
+            const setSidebarOpen = (open) => {
+                if (!sidebar || !menuToggle) return;
+                sidebar.classList.toggle('open', open);
+                if (backdrop) backdrop.classList.toggle('active', open);
+                menuToggle.setAttribute('aria-expanded', String(open));
+                const icon = menuToggle.querySelector('i');
+                if (icon) icon.className = open ? 'fa-solid fa-xmark' : 'fa-solid fa-bars';
+            };
+
+            const applyTheme = (mode) => {
+                const isDark = mode === 'dark';
+                document.body.classList.toggle('dark-theme', isDark);
+                document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+                const icon = themeToggle?.querySelector('i');
+                if (icon) icon.className = isDark ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+            };
+
+            try {
+                applyTheme(localStorage.getItem(THEME_KEY) || 'light');
+            } catch (_) {
+                applyTheme('light');
+            }
+
+            menuToggle?.addEventListener('click', () => {
+                setSidebarOpen(!sidebar?.classList.contains('open'));
+            });
+            backdrop?.addEventListener('click', () => setSidebarOpen(false));
+            sidebar?.querySelectorAll('.tab-link').forEach((link) => {
+                link.addEventListener('click', () => {
+                    if (window.innerWidth <= 900) setSidebarOpen(false);
+                });
+            });
+
+            themeToggle?.addEventListener('click', () => {
+                const next = document.body.classList.contains('dark-theme') ? 'light' : 'dark';
+                applyTheme(next);
+                try { localStorage.setItem(THEME_KEY, next); } catch (_) {}
+            });
+
+            accountBtn?.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (!dropdown) return;
+                const isOpen = dropdown.classList.toggle('open');
+                accountBtn.setAttribute('aria-expanded', String(isOpen));
+            });
+
+            document.addEventListener('click', (e) => {
+                if (dropdown && !dropdown.contains(e.target) && !accountBtn?.contains(e.target)) {
+                    dropdown.classList.remove('open');
+                    accountBtn?.setAttribute('aria-expanded', 'false');
+                }
+            });
+        })();
+    </script>
 </body>
 </html>
