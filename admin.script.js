@@ -1,5 +1,5 @@
-const API_BASE_URL = "http://127.0.0.1:8000/api";
-const SERVER_URL = "http://127.0.0.1:8000";
+const API_BASE_URL = "https://tamirat-genral-trading.onrender.com/api";
+const SERVER_URL = "https://tamirat-genral-trading.onrender.com";
 const ADMIN_LANG_STORAGE_KEY = 'tgt_admin_lang';
 
 let allProductsCache = [];   // እቃዎችን በአይነት ለመለየት እንዲመች ማከማቻ
@@ -7,7 +7,6 @@ let allCreditsCache = [];    // የዱቤ ደንበኞች ዝርዝር ማከማ
 let allOrdersCache = [];     // የትዕዛዞች ዝርዝር ማከማቻ
 let allCategoriesCache = []; // ምድቦች ማከማቻ
 let currentAdminLang = 'en';
-
 // --- Admin Bilingual Dictionary (EN / አማ — እርስዎ / አንቱ) ---
 const ADMIN_I18N = {
     en: {

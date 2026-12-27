@@ -1,5 +1,4 @@
-const AUTH_API_BASE = "http://127.0.0.1:8000/api/admin";
-
+const AUTH_API_BASE = "https://tamirat-genral-trading.onrender.com/api/admin";
 document.addEventListener('DOMContentLoaded', () => {
     const loginForm = document.getElementById('adminLoginForm');
     const errorMessage = document.getElementById('errorMessage');
