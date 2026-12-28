@@ -12,12 +12,14 @@ import uuid
 from pathlib import Path
 from datetime import datetime
 from typing import Optional
-from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, BackgroundTasks, Request
+from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, Form, BackgroundTasks, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import func, text
+import cloudinary
+import cloudinary.uploader
 
 import models
 from database import engine, get_db
@@ -43,6 +45,10 @@ def _load_local_env():
 
 
 _load_local_env()
+
+CLOUDINARY_URL = os.getenv("CLOUDINARY_URL", "").strip()
+if CLOUDINARY_URL:
+    cloudinary.config(cloudinary_url=CLOUDINARY_URL, secure=True)
 
 # ⭐️ 1. በመጀመሪያ app (FastAPI instance) መፈጠር አለበት!
 app = FastAPI(title="Tamirat General Trading Admin API")
@@ -671,11 +677,19 @@ async def create_product(
 
     image_path = None
     if image and image.filename:
-        safe_name = Path(image.filename).name
-        file_location = f"uploads/{safe_name}"
-        with open(file_location, "wb") as buffer:
-            shutil.copyfileobj(image.file, buffer)
-        image_path = f"/uploads/{safe_name}"
+        if CLOUDINARY_URL:
+            upload_result = cloudinary.uploader.upload(
+                image.file,
+                folder="tamirat_trading/products",
+                resource_type="image",
+            )
+            image_path = upload_result.get("secure_url")
+        else:
+            safe_name = Path(image.filename).name
+            file_location = f"uploads/{safe_name}"
+            with open(file_location, "wb") as buffer:
+                shutil.copyfileobj(image.file, buffer)
+            image_path = f"/uploads/{safe_name}"
 
     try:
         parsed_extra = json.loads(extra_details)
@@ -756,8 +770,6 @@ def delete_product(product_id: int, db: Session = Depends(get_db)):
     db.delete(product)
     db.commit()
     return {"message": "እቃው በተሳካ ሁኔታ ተሰርዟል"}
-
-
 # ==========================================
 # 4. ORDERS & SALES MANAGEMENT (የሽያጭ ቁጥጥር)
 # ==========================================
@@ -828,6 +840,7 @@ async def create_order(
 ):
     content_type = (request.headers.get("content-type") or "").lower()
     saved_proof_path: Optional[str] = None
+    proof_url: Optional[str] = None
 
     if "multipart/form-data" in content_type:
         form = await request.form()
@@ -852,6 +865,19 @@ async def create_order(
             with open(dest_path, "wb") as buffer:
                 shutil.copyfileobj(proof_upload.file, buffer)
             saved_proof_path = str(dest_path)
+
+            if CLOUDINARY_URL:
+                try:
+                    resource_type = "raw" if ext == ".pdf" else "image"
+                    upload_res = cloudinary.uploader.upload(
+                        saved_proof_path,
+                        folder="tamirat_trading/payments",
+                        resource_type=resource_type,
+                    )
+                    proof_url = upload_res.get("secure_url")
+                except Exception as exc:
+                    print(f"Cloudinary payment proof upload failed: {exc}")
+
             if ext == ".pdf" and not transaction_id:
                 transaction_id = safe_orig
     else:
@@ -928,6 +954,10 @@ async def create_order(
         "items": items,
         "total_amount": total_amount,
     }
+    if proof_url:
+        order_payload["transaction_id"] = (
+            f"{transaction_id} | Proof: {proof_url}" if transaction_id else f"Proof: {proof_url}"
+        )
 
     background_tasks.add_task(
         _send_telegram_order_alert,
@@ -941,7 +971,8 @@ async def create_order(
         "success": True,
         "message": "ትዕዛዙ በተሳካ ሁኔታ ተመዝግቧል!",
         "order_id": new_order.id,
-        "proof_uploaded": bool(saved_proof_path),
+        "proof_uploaded": bool(saved_proof_path or proof_url),
+        "proof_url": proof_url,
     }
 
 
