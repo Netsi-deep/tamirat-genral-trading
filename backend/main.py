@@ -5,7 +5,6 @@ import json
 import sqlite3
 import hashlib
 import secrets
-import socket
 import ssl
 import urllib.request
 import urllib.parse
@@ -13,12 +12,12 @@ import uuid
 from pathlib import Path
 from datetime import datetime
 from typing import Optional
-from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, Form, BackgroundTasks, Request
+from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, BackgroundTasks, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from sqlalchemy.orm import Session, joinedload
-from sqlalchemy import func
+from sqlalchemy import func, text
 
 import models
 from database import engine, get_db
@@ -63,6 +62,10 @@ PAYMENT_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 def _now_iso() -> str:
     return datetime.utcnow().isoformat()
+
+
+def _is_postgres() -> bool:
+    return engine.dialect.name == "postgresql"
 
 
 def _get_sqlite_db_path() -> str:
@@ -134,6 +137,33 @@ def _find_product_by_name(
 
 
 def init_admin_auth_table():
+    if _is_postgres():
+        with engine.begin() as conn:
+            conn.execute(text("""
+                CREATE TABLE IF NOT EXISTS admin_auth (
+                    username TEXT PRIMARY KEY,
+                    password_hash TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                )
+            """))
+            existing = conn.execute(
+                text("SELECT username FROM admin_auth WHERE username = :username"),
+                {"username": "admin"}
+            ).fetchone()
+            if not existing:
+                conn.execute(
+                    text("""
+                        INSERT INTO admin_auth (username, password_hash, updated_at)
+                        VALUES (:username, :password_hash, :updated_at)
+                    """),
+                    {
+                        "username": "admin",
+                        "password_hash": _hash_password("1234"),
+                        "updated_at": _now_iso(),
+                    }
+                )
+        return
+
     db_path = _get_sqlite_db_path()
     conn = sqlite3.connect(db_path)
     try:
@@ -156,7 +186,29 @@ def init_admin_auth_table():
 
 
 def ensure_timestamp_columns():
-    """ቀድሞ ያለ SQLite DB ላይ አዲሶቹን የቀንና ሰዓት ኮለምኖች ዳታ ሳያጠፋ ይጨምራል።"""
+    """ቀድሞ ያለ DB ላይ አዲሶቹን የቀንና ሰዓት ኮለምኖች እና credit_records ሠንጠረዥ ዳታ ሳያጠፋ ይጨምራል።"""
+    if _is_postgres():
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE products ADD COLUMN IF NOT EXISTS created_at TIMESTAMP"))
+            conn.execute(text("ALTER TABLE products ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP"))
+            conn.execute(text("""
+                CREATE TABLE IF NOT EXISTS credit_records (
+                    id SERIAL PRIMARY KEY,
+                    customer_name TEXT NOT NULL,
+                    phone TEXT NOT NULL,
+                    items_note TEXT NOT NULL,
+                    total_amount DOUBLE PRECISION NOT NULL,
+                    paid_amount DOUBLE PRECISION NOT NULL DEFAULT 0.0,
+                    payment_history TEXT NOT NULL DEFAULT '[]',
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    last_payment_at TEXT,
+                    settled_at TEXT
+                )
+            """))
+            conn.execute(text("ALTER TABLE credit_records ADD COLUMN IF NOT EXISTS last_payment_at TEXT"))
+            conn.execute(text("ALTER TABLE credit_records ADD COLUMN IF NOT EXISTS settled_at TEXT"))
+        return
+
     db_path = _get_sqlite_db_path()
     conn = sqlite3.connect(db_path)
     try:
@@ -197,18 +249,58 @@ def init_credit_table():
 
 def _add_order_to_credits_if_missing(order_obj):
     init_credit_table()
+    note_text = f"{order_obj.items_summary or ''} - {order_obj.address or ''}".strip(" -")
+    total_amt = float(order_obj.total_amount or 0.0)
+    customer_name = order_obj.customer_name or "ደንበኛ"
+    customer_phone = order_obj.customer_phone or "-"
+
+    if _is_postgres():
+        with engine.begin() as conn:
+            existing = conn.execute(
+                text("""
+                    SELECT id FROM credit_records
+                    WHERE customer_name = :customer_name
+                      AND phone = :phone
+                      AND ABS(total_amount - :total_amount) < 0.01
+                      AND items_note = :items_note
+                """),
+                {
+                    "customer_name": customer_name,
+                    "phone": customer_phone,
+                    "total_amount": total_amt,
+                    "items_note": note_text,
+                }
+            ).fetchone()
+            if not existing:
+                conn.execute(
+                    text("""
+                        INSERT INTO credit_records
+                            (customer_name, phone, items_note, total_amount, paid_amount, payment_history, created_at)
+                        VALUES
+                            (:customer_name, :phone, :items_note, :total_amount, :paid_amount, :payment_history, :created_at)
+                    """),
+                    {
+                        "customer_name": customer_name,
+                        "phone": customer_phone,
+                        "items_note": note_text or "Credit Order",
+                        "total_amount": total_amt,
+                        "paid_amount": 0.0,
+                        "payment_history": "[]",
+                        "created_at": datetime.utcnow(),
+                    }
+                )
+        return
+
     db_path = _get_sqlite_db_path()
     conn = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
     try:
-        note_text = f"{order_obj.items_summary or ''} - {order_obj.address or ''}".strip(" -")
-        total_amt = float(order_obj.total_amount or 0.0)
         existing = conn.execute(
             """
             SELECT id FROM credit_records
             WHERE customer_name = ? AND phone = ? AND ABS(total_amount - ?) < 0.01 AND items_note = ?
             """,
-            (order_obj.customer_name or "ደንበኛ", order_obj.customer_phone or "-", total_amt, note_text)
+            (customer_name, customer_phone, total_amt, note_text)
         ).fetchone()
         if not existing:
             conn.execute(
@@ -217,8 +309,8 @@ def _add_order_to_credits_if_missing(order_obj):
                 VALUES (?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
-                    order_obj.customer_name or "ደንበኛ",
-                    order_obj.customer_phone or "-",
+                    customer_name,
+                    customer_phone,
                     note_text or "Credit Order",
                     total_amt,
                     0.0,
@@ -239,10 +331,10 @@ def _parse_items_summary(items_summary: str):
     if not items_summary:
         return parsed
     for part in items_summary.split(","):
-        text = part.strip()
-        if not text:
+        text_part = part.strip()
+        if not text_part:
             continue
-        match = re.match(r"^(.*?)\s*(?:\[(retail|wholesale)\])?\s*\(x(\d+)\)\s*$", text, re.IGNORECASE)
+        match = re.match(r"^(.*?)\s*(?:\[(retail|wholesale)\])?\s*\(x(\d+)\)\s*$", text_part, re.IGNORECASE)
         if match:
             name = re.sub(r"\s+", " ", match.group(1).strip())
             p_type = match.group(2).lower() if match.group(2) else None
@@ -250,7 +342,7 @@ def _parse_items_summary(items_summary: str):
             if name and qty > 0:
                 parsed.append((name, qty, p_type))
         else:
-            parsed.append((re.sub(r"\s+", " ", text), 1, None))
+            parsed.append((re.sub(r"\s+", " ", text_part), 1, None))
     return parsed
 
 
@@ -433,19 +525,29 @@ class CreditPaymentCreate(BaseModel):
 @app.post("/api/admin/login")
 def admin_login(data: LoginData):
     init_admin_auth_table()
-    db_path = _get_sqlite_db_path()
-    conn = sqlite3.connect(db_path)
-    conn.row_factory = sqlite3.Row
-    try:
-        row = conn.execute(
-            "SELECT username, password_hash FROM admin_auth WHERE username = ?",
-            (data.username.strip(),)
-        ).fetchone()
-        if not row or not _verify_password(data.password, row["password_hash"]):
-            raise HTTPException(status_code=401, detail="Invalid username or password!")
-        return {"success": True, "message": "Welcome!", "username": row["username"]}
-    finally:
-        conn.close()
+    username = data.username.strip()
+
+    if _is_postgres():
+        with engine.connect() as conn:
+            row = conn.execute(
+                text("SELECT username, password_hash FROM admin_auth WHERE username = :username"),
+                {"username": username}
+            ).mappings().first()
+    else:
+        db_path = _get_sqlite_db_path()
+        conn = sqlite3.connect(db_path)
+        conn.row_factory = sqlite3.Row
+        try:
+            row = conn.execute(
+                "SELECT username, password_hash FROM admin_auth WHERE username = ?",
+                (username,)
+            ).fetchone()
+        finally:
+            conn.close()
+
+    if not row or not _verify_password(data.password, row["password_hash"]):
+        raise HTTPException(status_code=401, detail="Invalid username or password!")
+    return {"success": True, "message": "Welcome!", "username": row["username"]}
 
 
 @app.post("/api/admin/change-password")
@@ -455,6 +557,23 @@ def admin_change_password(data: ChangePasswordData):
         raise HTTPException(status_code=400, detail="New password must be at least 4 characters.")
 
     username = (data.username or "admin").strip()
+    new_hash = _hash_password(data.new_password)
+    now_str = _now_iso()
+
+    if _is_postgres():
+        with engine.begin() as conn:
+            row = conn.execute(
+                text("SELECT username, password_hash FROM admin_auth WHERE username = :username"),
+                {"username": username}
+            ).mappings().first()
+            if not row or not _verify_password(data.current_password, row["password_hash"]):
+                raise HTTPException(status_code=401, detail="Current password is incorrect.")
+            conn.execute(
+                text("UPDATE admin_auth SET password_hash = :password_hash, updated_at = :updated_at WHERE username = :username"),
+                {"password_hash": new_hash, "updated_at": now_str, "username": username}
+            )
+        return {"success": True, "message": "Password changed successfully."}
+
     db_path = _get_sqlite_db_path()
     conn = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
@@ -466,10 +585,9 @@ def admin_change_password(data: ChangePasswordData):
         if not row or not _verify_password(data.current_password, row["password_hash"]):
             raise HTTPException(status_code=401, detail="Current password is incorrect.")
 
-        new_hash = _hash_password(data.new_password)
         conn.execute(
             "UPDATE admin_auth SET password_hash = ?, updated_at = ? WHERE username = ?",
-            (new_hash, _now_iso(), username)
+            (new_hash, now_str, username)
         )
         conn.commit()
         return {"success": True, "message": "Password changed successfully."}
@@ -606,8 +724,8 @@ def get_all_products(category_id: Optional[int] = None, product_type: Optional[s
             "unit": p.unit,
             "image_url": p.image_url,
             "extra_details": p.extra_details,
-            "created_at": p.created_at.isoformat() if p.created_at else None,
-            "updated_at": p.updated_at.isoformat() if p.updated_at else None
+            "created_at": p.created_at.isoformat() if hasattr(p.created_at, "isoformat") else p.created_at,
+            "updated_at": p.updated_at.isoformat() if hasattr(p.updated_at, "isoformat") else p.updated_at
         })
     return result
 
@@ -833,30 +951,36 @@ async def create_order(
 @app.get("/api/credits")
 def get_credits():
     init_credit_table()
-    db_path = _get_sqlite_db_path()
-    conn = sqlite3.connect(db_path)
-    conn.row_factory = sqlite3.Row
-    try:
-        rows = conn.execute("SELECT * FROM credit_records ORDER BY id DESC").fetchall()
-        credits = []
-        for r in rows:
-            total_amt = float(r["total_amount"] or 0.0)
-            paid_amt = float(r["paid_amount"] or 0.0)
-            credits.append({
-                "id": r["id"],
-                "customer_name": r["customer_name"],
-                "phone": r["phone"],
-                "items_note": r["items_note"],
-                "total_amount": total_amt,
-                "paid_amount": paid_amt,
-                "remaining_amount": max(0.0, total_amt - paid_amt),
-                "created_at": r["created_at"],
-                "last_payment_at": r["last_payment_at"],
-                "settled_at": r["settled_at"]
-            })
-        return credits
-    finally:
-        conn.close()
+    if _is_postgres():
+        with engine.connect() as conn:
+            rows = conn.execute(text("SELECT * FROM credit_records ORDER BY id DESC")).mappings().all()
+    else:
+        db_path = _get_sqlite_db_path()
+        conn = sqlite3.connect(db_path)
+        conn.row_factory = sqlite3.Row
+        try:
+            rows = conn.execute("SELECT * FROM credit_records ORDER BY id DESC").fetchall()
+        finally:
+            conn.close()
+
+    credits = []
+    for r in rows:
+        total_amt = float(r["total_amount"] or 0.0)
+        paid_amt = float(r["paid_amount"] or 0.0)
+        created_val = r["created_at"].isoformat() if hasattr(r["created_at"], "isoformat") else r["created_at"]
+        credits.append({
+            "id": r["id"],
+            "customer_name": r["customer_name"],
+            "phone": r["phone"],
+            "items_note": r["items_note"],
+            "total_amount": total_amt,
+            "paid_amount": paid_amt,
+            "remaining_amount": max(0.0, total_amt - paid_amt),
+            "created_at": created_val,
+            "last_payment_at": r["last_payment_at"],
+            "settled_at": r["settled_at"]
+        })
+    return credits
 
 
 @app.post("/api/credits")
@@ -882,43 +1006,68 @@ def create_credit(credit: CreditCreate):
     is_settled = (float(credit.total_amount) - initial_paid) <= 0
     last_payment_at = now_str if initial_paid > 0 else None
     settled_at = now_str if is_settled else None
+    history_json = json.dumps(history)
 
-    db_path = _get_sqlite_db_path()
-    conn = sqlite3.connect(db_path)
-    try:
-        cur = conn.execute(
-            """
-            INSERT INTO credit_records (customer_name, phone, items_note, total_amount, paid_amount, payment_history, created_at, last_payment_at, settled_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            (
-                credit.customer_name,
-                credit.phone,
-                credit.items_note,
-                float(credit.total_amount),
-                initial_paid,
-                json.dumps(history),
-                now_str,
-                last_payment_at,
-                settled_at
+    if _is_postgres():
+        with engine.begin() as conn:
+            new_id = conn.execute(
+                text("""
+                    INSERT INTO credit_records
+                        (customer_name, phone, items_note, total_amount, paid_amount, payment_history, created_at, last_payment_at, settled_at)
+                    VALUES
+                        (:customer_name, :phone, :items_note, :total_amount, :paid_amount, :payment_history, :created_at, :last_payment_at, :settled_at)
+                    RETURNING id
+                """),
+                {
+                    "customer_name": credit.customer_name,
+                    "phone": credit.phone,
+                    "items_note": credit.items_note,
+                    "total_amount": float(credit.total_amount),
+                    "paid_amount": initial_paid,
+                    "payment_history": history_json,
+                    "created_at": datetime.utcnow(),
+                    "last_payment_at": last_payment_at,
+                    "settled_at": settled_at,
+                }
+            ).scalar_one()
+    else:
+        db_path = _get_sqlite_db_path()
+        conn = sqlite3.connect(db_path)
+        try:
+            cur = conn.execute(
+                """
+                INSERT INTO credit_records (customer_name, phone, items_note, total_amount, paid_amount, payment_history, created_at, last_payment_at, settled_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    credit.customer_name,
+                    credit.phone,
+                    credit.items_note,
+                    float(credit.total_amount),
+                    initial_paid,
+                    history_json,
+                    now_str,
+                    last_payment_at,
+                    settled_at
+                )
             )
-        )
-        conn.commit()
-        new_id = cur.lastrowid
-        return {
-            "id": new_id,
-            "customer_name": credit.customer_name,
-            "phone": credit.phone,
-            "items_note": credit.items_note,
-            "total_amount": float(credit.total_amount),
-            "paid_amount": initial_paid,
-            "remaining_amount": max(0.0, float(credit.total_amount) - initial_paid),
-            "created_at": now_str,
-            "last_payment_at": last_payment_at,
-            "settled_at": settled_at
-        }
-    finally:
-        conn.close()
+            conn.commit()
+            new_id = cur.lastrowid
+        finally:
+            conn.close()
+
+    return {
+        "id": new_id,
+        "customer_name": credit.customer_name,
+        "phone": credit.phone,
+        "items_note": credit.items_note,
+        "total_amount": float(credit.total_amount),
+        "paid_amount": initial_paid,
+        "remaining_amount": max(0.0, float(credit.total_amount) - initial_paid),
+        "created_at": now_str,
+        "last_payment_at": last_payment_at,
+        "settled_at": settled_at
+    }
 
 
 @app.post("/api/credits/{credit_id}/pay")
@@ -927,51 +1076,102 @@ def record_credit_payment(credit_id: int, payment: CreditPaymentCreate):
     if payment.amount <= 0:
         raise HTTPException(status_code=400, detail="የክፍያ መጠን ከ 0 በላይ መሆን አለበት።")
 
-    db_path = _get_sqlite_db_path()
-    conn = sqlite3.connect(db_path)
-    conn.row_factory = sqlite3.Row
-    try:
-        row = conn.execute("SELECT * FROM credit_records WHERE id = ?", (credit_id,)).fetchone()
-        if not row:
-            raise HTTPException(status_code=404, detail="የዱቤ መዝገቡ አልተገኘም።")
+    if _is_postgres():
+        with engine.begin() as conn:
+            row = conn.execute(
+                text("SELECT * FROM credit_records WHERE id = :credit_id"),
+                {"credit_id": credit_id}
+            ).mappings().first()
+            if not row:
+                raise HTTPException(status_code=404, detail="የዱቤ መዝገቡ አልተገኘም።")
 
-        total_amt = float(row["total_amount"] or 0.0)
-        current_paid = float(row["paid_amount"] or 0.0)
-        remaining = max(0.0, total_amt - current_paid)
+            total_amt = float(row["total_amount"] or 0.0)
+            current_paid = float(row["paid_amount"] or 0.0)
+            remaining = max(0.0, total_amt - current_paid)
 
-        if payment.amount > remaining + 1e-6:
-            raise HTTPException(status_code=400, detail=f"የክፍያ መጠኑ ከቀሪ ዕዳ ({remaining:.2f} ETB) በልጧል።")
+            if payment.amount > remaining + 1e-6:
+                raise HTTPException(status_code=400, detail=f"የክፍያ መጠኑ ከቀሪ ዕዳ ({remaining:.2f} ETB) በልጧል።")
 
-        now_str = _now_iso()
-        new_paid = min(total_amt, current_paid + float(payment.amount))
-        new_remaining = max(0.0, total_amt - new_paid)
-        settled_at = now_str if new_remaining <= 0 else row["settled_at"]
+            now_str = _now_iso()
+            new_paid = min(total_amt, current_paid + float(payment.amount))
+            new_remaining = max(0.0, total_amt - new_paid)
+            settled_at = now_str if new_remaining <= 0 else row["settled_at"]
 
+            try:
+                history = json.loads(row["payment_history"] or "[]")
+            except Exception:
+                history = []
+
+            history.append({
+                "amount": float(payment.amount),
+                "method": payment.payment_method or "Cash",
+                "note": payment.note or "",
+                "paid_at": now_str
+            })
+
+            conn.execute(
+                text("""
+                    UPDATE credit_records
+                    SET paid_amount = :paid_amount,
+                        payment_history = :payment_history,
+                        last_payment_at = :last_payment_at,
+                        settled_at = :settled_at
+                    WHERE id = :credit_id
+                """),
+                {
+                    "paid_amount": new_paid,
+                    "payment_history": json.dumps(history),
+                    "last_payment_at": now_str,
+                    "settled_at": settled_at,
+                    "credit_id": credit_id,
+                }
+            )
+    else:
+        db_path = _get_sqlite_db_path()
+        conn = sqlite3.connect(db_path)
+        conn.row_factory = sqlite3.Row
         try:
-            history = json.loads(row["payment_history"] or "[]")
-        except Exception:
-            history = []
+            row = conn.execute("SELECT * FROM credit_records WHERE id = ?", (credit_id,)).fetchone()
+            if not row:
+                raise HTTPException(status_code=404, detail="የዱቤ መዝገቡ አልተገኘም።")
 
-        history.append({
-            "amount": float(payment.amount),
-            "method": payment.payment_method or "Cash",
-            "note": payment.note or "",
-            "paid_at": now_str
-        })
+            total_amt = float(row["total_amount"] or 0.0)
+            current_paid = float(row["paid_amount"] or 0.0)
+            remaining = max(0.0, total_amt - current_paid)
 
-        conn.execute(
-            "UPDATE credit_records SET paid_amount = ?, payment_history = ?, last_payment_at = ?, settled_at = ? WHERE id = ?",
-            (new_paid, json.dumps(history), now_str, settled_at, credit_id)
-        )
-        conn.commit()
+            if payment.amount > remaining + 1e-6:
+                raise HTTPException(status_code=400, detail=f"የክፍያ መጠኑ ከቀሪ ዕዳ ({remaining:.2f} ETB) በልጧል።")
 
-        return {
-            "id": credit_id,
-            "total_amount": total_amt,
-            "paid_amount": new_paid,
-            "remaining_amount": new_remaining,
-            "last_payment_at": now_str,
-            "settled_at": settled_at
-        }
-    finally:
-        conn.close()
+            now_str = _now_iso()
+            new_paid = min(total_amt, current_paid + float(payment.amount))
+            new_remaining = max(0.0, total_amt - new_paid)
+            settled_at = now_str if new_remaining <= 0 else row["settled_at"]
+
+            try:
+                history = json.loads(row["payment_history"] or "[]")
+            except Exception:
+                history = []
+
+            history.append({
+                "amount": float(payment.amount),
+                "method": payment.payment_method or "Cash",
+                "note": payment.note or "",
+                "paid_at": now_str
+            })
+
+            conn.execute(
+                "UPDATE credit_records SET paid_amount = ?, payment_history = ?, last_payment_at = ?, settled_at = ? WHERE id = ?",
+                (new_paid, json.dumps(history), now_str, settled_at, credit_id)
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+    return {
+        "id": credit_id,
+        "total_amount": total_amt,
+        "paid_amount": new_paid,
+        "remaining_amount": new_remaining,
+        "last_payment_at": now_str,
+        "settled_at": settled_at
+    }
