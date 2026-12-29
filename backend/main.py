@@ -16,7 +16,7 @@ from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, Form, Bac
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session
 from sqlalchemy import func, text
 import cloudinary
 import cloudinary.uploader
@@ -46,9 +46,31 @@ def _load_local_env():
 
 _load_local_env()
 
-CLOUDINARY_URL = os.getenv("CLOUDINARY_URL", "").strip()
-if CLOUDINARY_URL:
-    cloudinary.config(cloudinary_url=CLOUDINARY_URL, secure=True)
+
+def _configure_cloudinary() -> bool:
+    cloud_name = (os.getenv("CLOUDINARY_CLOUD_NAME") or "").strip().strip('"').strip("'")
+    api_key = (os.getenv("CLOUDINARY_API_KEY") or "").strip().strip('"').strip("'")
+    api_secret = (os.getenv("CLOUDINARY_API_SECRET") or "").strip().strip('"').strip("'")
+    raw_url = (os.getenv("CLOUDINARY_URL") or "").strip().strip('"').strip("'")
+
+    if cloud_name and api_key and api_secret:
+        cloudinary.config(
+            cloud_name=cloud_name,
+            api_key=api_key,
+            api_secret=api_secret,
+            secure=True,
+        )
+        return True
+
+    if raw_url:
+        cloudinary.config(cloudinary_url=raw_url, secure=True)
+        return True
+
+    return False
+
+
+CLOUDINARY_ENABLED = _configure_cloudinary()
+CLOUDINARY_URL = (os.getenv("CLOUDINARY_URL") or "").strip()
 
 # ⭐️ 1. በመጀመሪያ app (FastAPI instance) መፈጠር አለበት!
 app = FastAPI(title="Tamirat General Trading Admin API")
@@ -59,8 +81,8 @@ models.Base.metadata.create_all(bind=engine)
 DEDUCT_STATUSES = {"paid", "delivered", "credit"}
 RESTORE_STATUSES = {"cancelled", "returned"}
 
-TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
-TELEGRAM_ADMIN_CHAT_ID = os.getenv("TELEGRAM_ADMIN_CHAT_ID", "").strip()
+TELEGRAM_BOT_TOKEN = (os.getenv("TELEGRAM_BOT_TOKEN") or "").strip()
+TELEGRAM_ADMIN_CHAT_ID = (os.getenv("TELEGRAM_ADMIN_CHAT_ID") or "").strip()
 
 PAYMENT_UPLOAD_DIR = Path("uploads/payments")
 PAYMENT_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
@@ -330,9 +352,6 @@ def _add_order_to_credits_if_missing(order_obj):
 
 
 def _parse_items_summary(items_summary: str):
-    """
-    'Pen [retail] (x2), Notebook [wholesale] (x3)' -> [('Pen', 2, 'retail'), ('Notebook', 3, 'wholesale')]
-    """
     parsed = []
     if not items_summary:
         return parsed
@@ -460,7 +479,6 @@ def _send_telegram_order_alert(order_id: int, order_payload: dict, items_summary
 ensure_timestamp_columns()
 init_admin_auth_table()
 
-# Frontend (HTML/JS) ከ Backend ጋር እንዲገናኝ CORS መፍቀድ
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -469,7 +487,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# የተጫኑ ፎቶዎች በዌብሳይቱ ላይ እንዲታዩ ማድረግ
 os.makedirs("uploads", exist_ok=True)
 app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
 
@@ -478,16 +495,6 @@ app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
 class CategoryCreate(BaseModel):
     name: str
     description: Optional[str] = None
-
-
-class ProductUpdate(BaseModel):
-    name: Optional[str] = None
-    category_id: Optional[int] = None
-    product_type: Optional[str] = None
-    price: Optional[float] = None
-    stock_quantity: Optional[int] = None
-    unit: Optional[str] = None
-    extra_details: Optional[dict] = None
 
 
 class LoginData(BaseModel):
@@ -499,16 +506,6 @@ class ChangePasswordData(BaseModel):
     username: str = "admin"
     current_password: str
     new_password: str
-
-
-class OrderCreate(BaseModel):
-    customer_name: str
-    phone: str
-    address: str
-    payment_method: str
-    transaction_id: Optional[str] = None
-    items: list
-    total_amount: float
 
 
 class CreditCreate(BaseModel):
@@ -655,31 +652,12 @@ def delete_category(category_id: int, db: Session = Depends(get_db)):
     db.commit()
     return {"message": "ምድቡ ተሰርዟል"}
 
+
 # ==========================================
 # 3. FLEXIBLE PRODUCT & STOCK MANAGEMENT
 # ==========================================
 ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
 MAX_IMAGE_BYTES = 10 * 1024 * 1024  # 10 MB
-
-
-def _configure_cloudinary() -> bool:
-    raw_url = (os.getenv("CLOUDINARY_URL") or "").strip().strip('"').strip("'")
-    cloud_name = (os.getenv("CLOUDINARY_CLOUD_NAME") or "").strip()
-    api_key = (os.getenv("CLOUDINARY_API_KEY") or "").strip()
-    api_secret = (os.getenv("CLOUDINARY_API_SECRET") or "").strip()
-
-    if raw_url:
-        cloudinary.config(cloudinary_url=raw_url, secure=True)
-        return True
-    if cloud_name and api_key and api_secret:
-        cloudinary.config(
-            cloud_name=cloud_name,
-            api_key=api_key,
-            api_secret=api_secret,
-            secure=True,
-        )
-        return True
-    return False
 
 
 @app.post("/api/products")
@@ -764,6 +742,8 @@ def delete_product(product_id: int, db: Session = Depends(get_db)):
     db.delete(product)
     db.commit()
     return {"message": "እቃው በተሳካ ሁኔታ ተሰርዟል"}
+
+
 # ==========================================
 # 4. ORDERS & SALES MANAGEMENT (የሽያጭ ቁጥጥር)
 # ==========================================
@@ -786,7 +766,6 @@ def update_order_status(order_id: int, status: str, db: Session = Depends(get_db
     will_be_deducted = new_status_norm in DEDUCT_STATUSES
     will_be_restored = new_status_norm in RESTORE_STATUSES
 
-    # 1. ወደ Paid / Delivered / Credit ሲቀየር እና ቀድሞ ካልቀነሰ -> በቂ ስቶክ ማረጋገጥ እና መቀነስ
     if will_be_deducted and not was_deducted:
         matched_products = []
         for item_name, qty, p_type in parsed_items:
@@ -805,7 +784,6 @@ def update_order_status(order_id: int, status: str, db: Session = Depends(get_db
             product.stock_quantity = int(product.stock_quantity or 0) - qty
             product.updated_at = datetime.utcnow()
 
-    # 2. ቀድሞ ተቀንሶ የነበረ ትዕዛዝ ወደ Cancelled / Returned ሲቀየር -> ስቶክ መመለስ
     elif will_be_restored and was_deducted:
         for item_name, qty, p_type in parsed_items:
             product = _find_product_by_name(db, item_name, product_type=p_type)
@@ -860,7 +838,7 @@ async def create_order(
                 shutil.copyfileobj(proof_upload.file, buffer)
             saved_proof_path = str(dest_path)
 
-            if CLOUDINARY_URL:
+            if _configure_cloudinary():
                 try:
                     resource_type = "raw" if ext == ".pdf" else "image"
                     upload_res = cloudinary.uploader.upload(
