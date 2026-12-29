@@ -591,14 +591,18 @@ function renderProducts(items) {
         wholesaleGrid.innerHTML = `<p style="color: #64748B;">${escapeHtml(t('wholesale.empty'))}</p>`;
         return;
     }
-
-    let retailHtml = '';
+let retailHtml = '';
     let wholesaleHtml = '';
 
     items.forEach(product => {
         const isWholesale = product.product_type === 'wholesale';
         const unitLabel = product.unit || (isWholesale ? 'pack' : 'pcs');
-        const imageUrl = product.image_url ? `${SERVER_URL}${product.image_url}` : null;
+        const rawImage = product.image_url || product.image || product.photo_url || null;
+        const imageUrl = rawImage
+            ? (rawImage.startsWith('http://') || rawImage.startsWith('https://')
+                ? rawImage
+                : `${SERVER_URL}${rawImage.startsWith('/') ? '' : '/'}${rawImage}`)
+            : null;
         const isWished = wishlist.some(w => w.id === product.id);
         const safeName = escapeHtml(product.name);
         const defaultCat = isWholesale ? t('type.wholesale') : t('type.retail');
@@ -608,7 +612,6 @@ function renderProducts(items) {
         const imgContent = imageUrl
             ? `<img src="${escapeHtml(imageUrl)}" alt="${safeName}" loading="lazy" decoding="async" style="width:100%; height:100%; object-fit:cover;">`
             : `<i class="${isWholesale ? 'fa-solid fa-boxes-stacked' : 'fa-solid fa-box-open'}"></i>`;
-
         const cardHtml = `
             <div class="product-card" data-name="${safeName}" ${isWholesale ? 'style="border-top: 4px solid #EAB308;"' : ''}>
                 <div class="product-img-placeholder" ${isWholesale ? 'style="background: #EFEBF5; color: #3B1C56; position:relative; overflow:hidden;"' : 'style="position:relative; overflow:hidden;"'}>
