@@ -658,7 +658,28 @@ def delete_category(category_id: int, db: Session = Depends(get_db)):
 # ==========================================
 ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
 MAX_IMAGE_BYTES = 10 * 1024 * 1024  # 10 MB
+@app.get("/api/products")
+def get_products(
+    category_id: Optional[int] = None,
+    product_type: Optional[str] = None,
+    search: Optional[str] = None,
+    db: Session = Depends(get_db),
+):
+    query = db.query(models.Product)
 
+    if category_id is not None:
+        query = query.filter(models.Product.category_id == category_id)
+
+    if product_type:
+        clean_type = product_type.strip().lower()
+        if clean_type in ("retail", "wholesale"):
+            query = query.filter(models.Product.product_type == clean_type)
+
+    if search and search.strip():
+        clean_search = f"%{search.strip()}%"
+        query = query.filter(models.Product.name.ilike(clean_search))
+
+    return query.order_by(models.Product.id.desc()).all()
 
 @app.post("/api/products")
 async def create_product(
