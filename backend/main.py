@@ -655,10 +655,33 @@ def delete_category(category_id: int, db: Session = Depends(get_db)):
     db.commit()
     return {"message": "ምድቡ ተሰርዟል"}
 
-
 # ==========================================
 # 3. FLEXIBLE PRODUCT & STOCK MANAGEMENT
 # ==========================================
+ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
+MAX_IMAGE_BYTES = 10 * 1024 * 1024  # 10 MB
+
+
+def _configure_cloudinary() -> bool:
+    raw_url = (os.getenv("CLOUDINARY_URL") or "").strip().strip('"').strip("'")
+    cloud_name = (os.getenv("CLOUDINARY_CLOUD_NAME") or "").strip()
+    api_key = (os.getenv("CLOUDINARY_API_KEY") or "").strip()
+    api_secret = (os.getenv("CLOUDINARY_API_SECRET") or "").strip()
+
+    if raw_url:
+        cloudinary.config(cloudinary_url=raw_url, secure=True)
+        return True
+    if cloud_name and api_key and api_secret:
+        cloudinary.config(
+            cloud_name=cloud_name,
+            api_key=api_key,
+            api_secret=api_secret,
+            secure=True,
+        )
+        return True
+    return False
+
+
 @app.post("/api/products")
 async def create_product(
     name: str = Form(...),
@@ -677,16 +700,34 @@ async def create_product(
 
     image_path = None
     if image and image.filename:
-        if CLOUDINARY_URL:
-            upload_result = cloudinary.uploader.upload(
-                image.file,
-                folder="tamirat_trading/products",
-                resource_type="image",
-            )
-            image_path = upload_result.get("secure_url")
+        if image.content_type and image.content_type.lower() not in ALLOWED_IMAGE_TYPES:
+            raise HTTPException(status_code=400, detail="የሚፈቀዱት የፎቶ አይነቶች JPG, PNG, WEBP, GIF ብቻ ናቸው።")
+
+        image.file.seek(0, os.SEEK_END)
+        file_size = image.file.tell()
+        image.file.seek(0)
+        if file_size > MAX_IMAGE_BYTES:
+            raise HTTPException(status_code=400, detail="የፎቶው መጠን ከ 10 MB መብለጥ የለበትም።")
+
+        if _configure_cloudinary():
+            try:
+                upload_result = cloudinary.uploader.upload(
+                    image.file,
+                    folder="tamirat_trading/products",
+                    resource_type="image",
+                    timeout=60,
+                )
+                image_path = upload_result.get("secure_url")
+                if not image_path:
+                    raise HTTPException(status_code=502, detail="Cloudinary URL አልተመለሰም።")
+            except HTTPException:
+                raise
+            except Exception as e:
+                raise HTTPException(status_code=502, detail=f"Cloudinary upload failed: {str(e)}")
         else:
+            os.makedirs("uploads", exist_ok=True)
             safe_name = Path(image.filename).name
-            file_location = f"uploads/{safe_name}"
+            file_location = Path("uploads") / safe_name
             with open(file_location, "wb") as buffer:
                 shutil.copyfileobj(image.file, buffer)
             image_path = f"/uploads/{safe_name}"
@@ -713,53 +754,6 @@ async def create_product(
     db.commit()
     db.refresh(new_product)
     return new_product
-
-
-@app.get("/api/products")
-def get_all_products(category_id: Optional[int] = None, product_type: Optional[str] = None, db: Session = Depends(get_db)):
-    query = db.query(models.Product).options(joinedload(models.Product.category))
-    if category_id:
-        query = query.filter(models.Product.category_id == category_id)
-    if product_type:
-        query = query.filter(func.lower(models.Product.product_type) == product_type.strip().lower())
-
-    products = query.all()
-
-    result = []
-    for p in products:
-        result.append({
-            "id": p.id,
-            "name": p.name,
-            "category_id": p.category_id,
-            "category_name": p.category.name if p.category else "Uncategorized",
-            "product_type": getattr(p, "product_type", "retail"),
-            "price": p.price,
-            "stock_quantity": p.stock_quantity,
-            "unit": p.unit,
-            "image_url": p.image_url,
-            "extra_details": p.extra_details,
-            "created_at": p.created_at.isoformat() if hasattr(p.created_at, "isoformat") else p.created_at,
-            "updated_at": p.updated_at.isoformat() if hasattr(p.updated_at, "isoformat") else p.updated_at
-        })
-    return result
-
-
-@app.patch("/api/products/{product_id}")
-def update_product(product_id: int, updates: ProductUpdate, db: Session = Depends(get_db)):
-    product = db.query(models.Product).filter(models.Product.id == product_id).first()
-    if not product:
-        raise HTTPException(status_code=404, detail="እቃው አልተገኘም")
-
-    update_data = updates.dict(exclude_unset=True)
-    if "name" in update_data and update_data["name"] is not None:
-        update_data["name"] = re.sub(r"\s+", " ", update_data["name"].strip())
-    for key, value in update_data.items():
-        setattr(product, key, value)
-    product.updated_at = datetime.utcnow()
-
-    db.commit()
-    db.refresh(product)
-    return product
 
 
 @app.delete("/api/products/{product_id}")

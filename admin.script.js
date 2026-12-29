@@ -318,7 +318,22 @@ const ADMIN_I18N = {
 function adminT(key) {
     return (ADMIN_I18N[currentAdminLang] && ADMIN_I18N[currentAdminLang][key]) || ADMIN_I18N.en[key] || key;
 }
+function notify(message, type = "info") {
+    const el = document.getElementById("appToast");
+    if (!el) return;
+    el.textContent = message;
+    el.className = `app-toast show ${type}`;
+    clearTimeout(window.__toastTimer);
+    window.__toastTimer = setTimeout(() => {
+        el.classList.remove("show");
+    }, 4500);
+}
 
+function showApiError(err, fallbackKey = "alert.network", detail = "") {
+    const baseMsg = adminT(fallbackKey) || "Could not connect to server.";
+    const extra = detail || err?.message || "";
+    notify(extra ? `${baseMsg} (${extra})` : baseMsg, "error");
+}
 function escapeAdminHtml(value = '') {
     return String(value)
         .replace(/&/g, '&amp;')
@@ -495,7 +510,7 @@ function setupAccountMenu() {
     const refreshBtn = document.getElementById('refreshDashboardBtn');
     const logoutBtn = document.getElementById('logoutMenuBtn');
 
-    if (accountBtn && dropdown) {
+   if (accountBtn && dropdown) {
         accountBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             dropdown.style.display = dropdown.style.display === 'block' ? 'none' : 'block';
@@ -540,48 +555,6 @@ function setupAccountMenu() {
             ]);
         });
     }
-
-    if (logoutBtn) {
-        logoutBtn.addEventListener('click', () => adminLogout());
-    }
-
-    if (changePwForm) {
-        changePwForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const current_password = document.getElementById('currentAdminPassword').value;
-            const new_password = document.getElementById('newAdminPassword').value;
-            const confirm_password = document.getElementById('confirmAdminPassword').value;
-
-            if (new_password !== confirm_password) {
-                alert(adminT('alert.pw_mismatch'));
-                return;
-            }
-
-            try {
-                const res = await fetch(`${API_BASE_URL}/admin/change-password`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        username: sessionStorage.getItem('adminUsername') || 'admin',
-                        current_password,
-                        new_password
-                    })
-                });
-                const data = await res.json().catch(() => ({}));
-                if (!res.ok) {
-                    alert(data.detail || adminT('alert.pw_err'));
-                    return;
-                }
-                alert(adminT('alert.pw_ok'));
-                changePwForm.reset();
-                if (changePwModal) changePwModal.classList.remove('open');
-                adminLogout();
-            } catch (err) {
-                console.error('Change password error:', err);
-                alert(adminT('alert.network'));
-            }
-        });
-    }
 }
 
 function setupCategoryDetailModal() {
@@ -615,7 +588,7 @@ function setupProductAndCategoryForms() {
 
             const categorySelect = document.getElementById('pCategory');
             if (!categorySelect || !categorySelect.value) {
-                alert(adminT('alert.need_cat'));
+                notify(adminT('alert.need_cat'), 'error');
                 return;
             }
 
@@ -624,6 +597,9 @@ function setupProductAndCategoryForms() {
             if (unitInput && !unitInput.value.trim()) {
                 formData.set('unit', 'pcs');
             }
+
+            const submitBtn = addProductForm.querySelector('button[type="submit"]');
+            if (submitBtn) submitBtn.disabled = true;
 
             try {
                 const response = await fetch(`${API_BASE_URL}/products`, {
@@ -635,21 +611,26 @@ function setupProductAndCategoryForms() {
                     productModal.classList.remove('open');
                     addProductForm.reset();
                     if (unitInput) unitInput.value = 'pcs';
-                    alert(adminT('alert.prod_ok'));
+                    notify(adminT('alert.prod_ok'), 'success');
                     await loadProducts();
                     await loadDashboardStats();
                 } else {
-                    const err = await response.json();
-                    alert(adminT('alert.prod_err') + JSON.stringify(err.detail));
+                    const err = await response.json().catch(() => ({}));
+                    const detailText = typeof err.detail === 'string'
+                        ? err.detail
+                        : JSON.stringify(err.detail || `HTTP ${response.status}`);
+                    notify(`${adminT('alert.prod_err')}${detailText}`, 'error');
                 }
             } catch (error) {
                 console.error('Error:', error);
-                alert(adminT('alert.network'));
+                showApiError(error, 'alert.network');
+            } finally {
+                if (submitBtn) submitBtn.disabled = false;
             }
         });
     }
-
-    // Category Creation Form
+}
+   // Category Creation Form
     const categoryForm = document.getElementById('categoryForm');
     const catNameInput = document.getElementById('catNameInput');
 
@@ -658,6 +639,9 @@ function setupProductAndCategoryForms() {
             e.preventDefault();
             const catName = catNameInput.value.trim();
             if (!catName) return;
+
+            const submitBtn = categoryForm.querySelector('button[type="submit"]');
+            if (submitBtn) submitBtn.disabled = true;
 
             try {
                 const response = await fetch(`${API_BASE_URL}/categories`, {
@@ -668,19 +652,21 @@ function setupProductAndCategoryForms() {
 
                 if (response.ok) {
                     catNameInput.value = '';
-                    alert(adminT('alert.cat_ok'));
+                    notify(adminT('alert.cat_ok'), 'success');
                     await loadCategories();
                 } else {
-                    const err = await response.json();
-                    alert(err.detail || adminT('alert.cat_err'));
+                    const err = await response.json().catch(() => ({}));
+                    notify(err.detail || adminT('alert.cat_err'), 'error');
                 }
             } catch (error) {
                 console.error('Error:', error);
-                alert(adminT('alert.network'));
+                showApiError(error, 'alert.network');
+            } finally {
+                if (submitBtn) submitBtn.disabled = false;
             }
         });
     }
-}
+
 
 // ==================== OVERVIEW & STATS ====================
 
@@ -976,8 +962,11 @@ function filterAndRenderProducts(type) {
     filtered.forEach(p => {
         const unitLabel = p.unit || 'pcs';
         const isWholesale = String(p.product_type || '').trim().toLowerCase() === 'wholesale';
-        const imgHtml = p.image_url
-            ? `<img src="${escapeAdminHtml(SERVER_URL + p.image_url)}" alt="${escapeAdminHtml(p.name)}" style="width:45px; height:45px; object-fit:cover; border-radius:6px;">`
+        const imgSrc = p.image_url
+            ? (/^https?:\/\//i.test(p.image_url) ? p.image_url : `${SERVER_URL}${p.image_url}`)
+            : '';
+        const imgHtml = imgSrc
+            ? `<img src="${escapeAdminHtml(imgSrc)}" alt="${escapeAdminHtml(p.name)}" style="width:45px; height:45px; object-fit:cover; border-radius:6px;">`
             : `<div class="table-img-placeholder"><i class="fa-solid fa-box"></i></div>`;
 
         const row = document.createElement('tr');
@@ -1008,7 +997,7 @@ function renderOrdersTable() {
         return;
     }
 
-    allOrdersCache.forEach(o => {
+   allOrdersCache.forEach(o => {
         const isCredit = (o.payment_method || '').toLowerCase().includes('credit') || o.status === 'Credit';
         const txInfo = o.transaction_id ? `<br><small style="color:#475569;">Tx ID: <strong>${escapeAdminHtml(o.transaction_id)}</strong></small>` : '';
         const addrInfo = o.address ? `<br><small style="color:#64748B;">${escapeAdminHtml(o.address)}</small>` : '';
@@ -1064,7 +1053,7 @@ async function updateOrderStatus(orderId, newStatus) {
         const data = await res.json().catch(() => ({}));
 
         if (!res.ok) {
-            alert(data.detail || adminT('order.status_err'));
+            notify(data.detail || adminT('order.status_err'), 'error');
             await loadOrders();
             return;
         }
@@ -1099,10 +1088,10 @@ async function updateOrderStatus(orderId, newStatus) {
         const msg = adminT('order.status_updated')
             .replace('{id}', String(orderId))
             .replace('{status}', String(newStatus));
-        alert(msg);
+        notify(msg, 'success');
     } catch (e) {
         console.error('Order status update error:', e);
-        alert(adminT('order.status_err'));
+        showApiError(e, 'order.status_err');
         await loadOrders();
     }
 }
@@ -1137,7 +1126,7 @@ function setupCreditModalsAndForms() {
             const initialPaid = parseFloat(document.getElementById('creditInitialPaid').value || 0);
 
             if (initialPaid > totalAmount) {
-                alert(adminT('alert.credit_exceed'));
+                notify(adminT('alert.credit_exceed'), 'error');
                 return;
             }
 
@@ -1149,6 +1138,9 @@ function setupCreditModalsAndForms() {
                 paid_amount: initialPaid
             };
 
+            const submitBtn = addCreditForm.querySelector('button[type="submit"]');
+            if (submitBtn) submitBtn.disabled = true;
+
             try {
                 const res = await fetch(`${API_BASE_URL}/credits`, {
                     method: 'POST',
@@ -1159,15 +1151,17 @@ function setupCreditModalsAndForms() {
                 if (res.ok) {
                     addCreditModal.classList.remove('open');
                     addCreditForm.reset();
-                    alert(adminT('alert.credit_ok'));
-                    loadCredits();
+                    notify(adminT('alert.credit_ok'), 'success');
+                    await loadCredits();
                 } else {
-                    const err = await res.json();
-                    alert(err.detail || adminT('alert.credit_err'));
+                    const err = await res.json().catch(() => ({}));
+                    notify(err.detail || adminT('alert.credit_err'), 'error');
                 }
             } catch (err) {
                 console.error('Add credit error:', err);
-                alert(adminT('alert.network'));
+                showApiError(err, 'alert.network');
+            } finally {
+                if (submitBtn) submitBtn.disabled = false;
             }
         });
     }
@@ -1180,6 +1174,9 @@ function setupCreditModalsAndForms() {
             const amountPaid = parseFloat(document.getElementById('payCreditAmount').value);
             const method = document.getElementById('payCreditMethod').value;
             const note = document.getElementById('payCreditNote').value.trim();
+
+            const submitBtn = payCreditForm.querySelector('button[type="submit"]');
+            if (submitBtn) submitBtn.disabled = true;
 
             try {
                 const res = await fetch(`${API_BASE_URL}/credits/${creditId}/pay`, {
@@ -1195,16 +1192,18 @@ function setupCreditModalsAndForms() {
                 if (res.ok) {
                     payCreditModal.classList.remove('open');
                     payCreditForm.reset();
-                    alert(adminT('alert.pay_ok'));
-                    loadCredits();
-                    loadDashboardStats();
+                    notify(adminT('alert.pay_ok'), 'success');
+                    await loadCredits();
+                    await loadDashboardStats();
                 } else {
-                    const err = await res.json();
-                    alert(err.detail || adminT('alert.pay_err'));
+                    const err = await res.json().catch(() => ({}));
+                    notify(err.detail || adminT('alert.pay_err'), 'error');
                 }
             } catch (err) {
                 console.error('Pay credit error:', err);
-                alert(adminT('alert.network'));
+                showApiError(err, 'alert.network');
+            } finally {
+                if (submitBtn) submitBtn.disabled = false;
             }
         });
     }
@@ -1328,6 +1327,10 @@ async function deleteProduct(id) {
     if (res.ok) {
         await loadProducts();
         await loadDashboardStats();
+        notify('Item deleted.', 'success');
+    } else {
+        const err = await res.json().catch(() => ({}));
+        notify(err.detail || 'Could not delete item.', 'error');
     }
 }
 
@@ -1336,6 +1339,10 @@ async function deleteCategory(id) {
     const res = await fetch(`${API_BASE_URL}/categories/${id}`, { method: 'DELETE' });
     if (res.ok) {
         await loadCategories();
+        notify('Category deleted.', 'success');
+    } else {
+        const err = await res.json().catch(() => ({}));
+        notify(err.detail || 'Could not delete category.', 'error');
     }
 }
 
