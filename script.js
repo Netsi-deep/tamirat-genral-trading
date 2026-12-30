@@ -557,28 +557,69 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 });
 
+const PRODUCTS_CACHE_KEY = 'tamirat_products_cache_v1';
+
+function renderProductSkeletons(grid, count = 4) {
+    if (!grid) return;
+    grid.innerHTML = Array.from({ length: count }, () => `
+        <div class="product-card skeleton-card" style="opacity: 0.6; pointer-events: none;">
+            <div style="height: 160px; background: #e2e8f0; border-radius: 8px; margin-bottom: 10px;"></div>
+            <div style="height: 16px; width: 70%; background: #e2e8f0; border-radius: 4px; margin-bottom: 8px;"></div>
+            <div style="height: 14px; width: 40%; background: #e2e8f0; border-radius: 4px;"></div>
+        </div>
+    `).join('');
+}
+
 // --- Fetch Products from Backend API ---
 async function fetchProducts() {
     const retailGrid = document.getElementById('retailProductGrid');
     const wholesaleGrid = document.getElementById('wholesaleProductGrid');
 
+    let hasCached = false;
+    try {
+        const cached = localStorage.getItem(PRODUCTS_CACHE_KEY);
+        if (cached) {
+            const parsed = JSON.parse(cached);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+                products = parsed;
+                renderProducts(products);
+                hasCached = true;
+            }
+        }
+    } catch (e) {
+        // Ignore storage read errors
+    }
+
+    if (!hasCached) {
+        renderProductSkeletons(retailGrid);
+        renderProductSkeletons(wholesaleGrid);
+    }
+
     try {
         const response = await fetchWithTimeout(`${API_BASE_URL}/products`);
         if (!response.ok) throw new Error('Failed to fetch products');
 
-        products = await response.json();
+        const freshProducts = await response.json();
+        products = freshProducts;
         renderProducts(products);
+
+        try {
+            localStorage.setItem(PRODUCTS_CACHE_KEY, JSON.stringify(freshProducts));
+        } catch (e) {
+            // Ignore quota errors
+        }
     } catch (error) {
         console.error('Error loading products from server:', error);
-        if (retailGrid) {
-            retailGrid.innerHTML = `<p style="color: #64748B;">${escapeHtml(t('server.err_retail'))}</p>`;
-        }
-        if (wholesaleGrid) {
-            wholesaleGrid.innerHTML = `<p style="color: #64748B;">${escapeHtml(t('server.err_wholesale'))}</p>`;
+        if (!hasCached) {
+            if (retailGrid) {
+                retailGrid.innerHTML = `<p style="color: #64748B;">${escapeHtml(t('server.err_retail'))}</p>`;
+            }
+            if (wholesaleGrid) {
+                wholesaleGrid.innerHTML = `<p style="color: #64748B;">${escapeHtml(t('server.err_wholesale'))}</p>`;
+            }
         }
     }
 }
-
 // --- Render Products into Retail and Wholesale Grids ---
 function renderProducts(items) {
     const retailGrid = document.getElementById('retailProductGrid');
