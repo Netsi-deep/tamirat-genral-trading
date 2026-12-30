@@ -681,6 +681,10 @@ def get_products(
 
     return query.order_by(models.Product.id.desc()).all()
 
+@app.get("/health")
+def health_check():
+    return {"status": "ok"}
+
 @app.post("/api/products")
 async def create_product(
     name: str = Form(...),
