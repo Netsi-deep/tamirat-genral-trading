@@ -61,6 +61,11 @@ const I18N = {
         'form.phone': 'Phone Number',
         'form.address': 'Delivery Address / Location',
         'form.address_ph': 'Where should we deliver? (e.g., Debre Birhan, Ethiopia)',
+        'form.use_location': 'Use My Location',
+        'location.unsupported': 'Browser does not support GPS; please type your address.',
+        'location.finding': 'Finding your location...',
+        'location.attached': 'Location attached — you can add a landmark above or below.',
+        'location.failed': 'Location permission denied or unavailable; please enter your address manually.',
         'form.payment': 'Payment Method',
         'form.proof': 'Payment Screenshot / Receipt',
         'form.proof_hint': 'Upload your Telebirr, CBE, or Abyssinia transfer screenshot (JPG, PNG, WEBP, or PDF).',
@@ -111,11 +116,6 @@ const I18N = {
         'toast.retry': 'Please try again.',
         'toast.timeout': 'Server took too long to respond (Timeout). Your order may still have arrived.',
         'toast.network': 'Could not connect to server: '
-        'form.use_location': 'Use My Location',
-        'location.unsupported': 'Browser does not support GPS; please type your address.',
-        'location.finding': 'Finding your location...',
-        'location.attached': 'Location attached — you can add a landmark above or below.',
-        'location.failed': 'Location permission denied or unavailable; please enter your address manually.',
     },
     am: {
         'top.bar': 'ማቅረብ • መገንባት • ማከፋፈል • ማደግ | የችርቻሮ እና የጅምላ ንግድ ማዕከል!',
@@ -165,6 +165,11 @@ const I18N = {
         'form.phone': 'ስልክ ቁጥር',
         'form.address': 'የማድረሻ አድራሻ / ቦታ',
         'form.address_ph': 'የት እናድርስ? (ለምሳሌ፦ ደብረ ብርሃን፣ ኢትዮጵያ)',
+        'form.use_location': 'Location አስገባ',
+        'location.unsupported': 'Browser-ው GPS አይደግፍም፤ አድራሻውን በጽሑፍ ያስገቡ።',
+        'location.finding': 'Location እየተፈለገ ነው...',
+        'location.attached': 'Location ተያይዟል — ከላይ ወይም ከታች የሰፈር መለያ መጨመር ትችላላችሁ።',
+        'location.failed': 'Location ፈቃድ አልተሰጠም ወይም አልተሳካም፤ አድራሻውን በጽሑፍ ይሙሉ።',
         'form.payment': 'የክፍያ መንገድ',
         'form.proof': 'የክፍያ Screenshot / ደረሰኝ',
         'form.proof_hint': 'የቴሌብር፣ የንግድ ባንክ ወይም የአቢሲንያ ባንክ ዝውውር screenshot ያስገቡ (JPG, PNG, WEBP ወይም PDF)።',
@@ -215,11 +220,6 @@ const I18N = {
         'toast.retry': 'እባክዎ እንደገና ይሞክሩ።',
         'toast.timeout': 'ሰርቨሩ ለመመለስ ዘግይቷል (Timeout)። ትዕዛዙ ደርሶ ሊሆን ይችላል።',
         'toast.network': 'ከሰርቨር ጋር መገናኘት አልተቻለም: '
-        'form.use_location': 'Location አስገባ',
-        'location.unsupported': 'Browser-ው GPS አይደግፍም፤ አድራሻውን በጽሑፍ ያስገቡ።',
-        'location.finding': 'Location እየተፈለገ ነው...',
-        'location.attached': 'Location ተያይዟል — ከላይ ወይም ከታች የሰፈር መለያ መጨመር ትችላላችሁ።',
-        'location.failed': 'Location ፈቃድ አልተሰጠም ወይም አልተሳካም፤ አድራሻውን በጽሑፍ ይሙሉ።',
     }
 };
 
@@ -507,10 +507,52 @@ function initThemeToggle() {
     }
 }
 
+// --- GPS Location Picker for Delivery Address ---
+function initLocationPicker() {
+    const btn = document.getElementById('useLocationBtn');
+    const addressEl = document.getElementById('custAddress');
+    const statusEl = document.getElementById('locationStatus');
+    if (!btn || !addressEl) return;
+
+    btn.addEventListener('click', () => {
+        if (!navigator.geolocation) {
+            if (statusEl) statusEl.textContent = t('location.unsupported');
+            return;
+        }
+
+        btn.disabled = true;
+        if (statusEl) statusEl.textContent = t('location.finding');
+
+        navigator.geolocation.getCurrentPosition(
+            (pos) => {
+                const lat = pos.coords.latitude.toFixed(6);
+                const lng = pos.coords.longitude.toFixed(6);
+                const mapLink = `https://www.google.com/maps?q=${lat},${lng}`;
+                const currentText = addressEl.value.trim();
+
+                if (!currentText.includes('google.com/maps')) {
+                    addressEl.value = currentText
+                        ? `${currentText} | GPS: ${mapLink}`
+                        : `GPS: ${mapLink}`;
+                }
+
+                if (statusEl) statusEl.textContent = t('location.attached');
+                btn.disabled = false;
+            },
+            () => {
+                if (statusEl) statusEl.textContent = t('location.failed');
+                btn.disabled = false;
+            },
+            { enableHighAccuracy: true, timeout: 10000 }
+        );
+    });
+}
+
 // --- DOM Loaded Event ---
 document.addEventListener('DOMContentLoaded', () => {
     initMobileMenu();
     initThemeToggle();
+    initLocationPicker();
 
     const wishlistCountEl = document.getElementById('wishlistCount');
     const wishlistBtn = document.getElementById('wishlistBtn');
@@ -630,6 +672,7 @@ async function fetchProducts() {
         }
     }
 }
+
 // --- Render Products into Retail and Wholesale Grids ---
 function renderProducts(items) {
     const retailGrid = document.getElementById('retailProductGrid');
@@ -642,7 +685,8 @@ function renderProducts(items) {
         wholesaleGrid.innerHTML = `<p style="color: #64748B;">${escapeHtml(t('wholesale.empty'))}</p>`;
         return;
     }
-let retailHtml = '';
+
+    let retailHtml = '';
     let wholesaleHtml = '';
 
     items.forEach(product => {
@@ -720,6 +764,7 @@ function toggleWishlist(productId) {
         searchInput.dispatchEvent(new Event('input'));
     }
 }
+
 // --- Add to Cart Logic ---
 function addToCart(productId) {
     const product = products.find(p => p.id === productId);
@@ -815,49 +860,6 @@ function updateCartUI() {
     if (checkoutTotalAmount) checkoutTotalAmount.innerText = totalPrice.toFixed(2) + ' ETB';
     if (cartCountEl) cartCountEl.innerText = totalCount;
 }
-
-// --- GPS Location Picker for Delivery Address ---
-function initLocationPicker() {
-    const btn = document.getElementById('useLocationBtn');
-    const addressEl = document.getElementById('custAddress');
-    const statusEl = document.getElementById('locationStatus');
-    if (!btn || !addressEl) return;
-
-    btn.addEventListener('click', () => {
-        if (!navigator.geolocation) {
-            if (statusEl) statusEl.textContent = 'Browser-ው GPS አይደግፍም؛ አድራሻውን በጽሑፍ ያስገቡ።';
-            return;
-        }
-
-        btn.disabled = true;
-        if (statusEl) statusEl.textContent = 'Location እየተፈለገ ነው...';
-
-        navigator.geolocation.getCurrentPosition(
-            (pos) => {
-                const lat = pos.coords.latitude.toFixed(6);
-                const lng = pos.coords.longitude.toFixed(6);
-                const mapLink = `https://www.google.com/maps?q=${lat},${lng}`;
-                const currentText = addressEl.value.trim();
-
-                if (!currentText.includes('google.com/maps')) {
-                    addressEl.value = currentText
-                        ? `${currentText} | GPS: ${mapLink}`
-                        : `GPS: ${mapLink}`;
-                }
-
-                if (statusEl) statusEl.textContent = 'Location ተያይዟል — ከላይ ወይም ከታች የሰፈር መለያ መጨመር ትችላላችሁ።';
-                btn.disabled = false;
-            },
-            () => {
-                if (statusEl) statusEl.textContent = 'Location ፈቃድ አልተሰጠም ወይም አልተሳካም፤ አድራሻውን በጽሑፍ ይሙሉ።';
-                btn.disabled = false;
-            },
-            { enableHighAccuracy: true, timeout: 10000 }
-        );
-    });
-}
-
-document.addEventListener('DOMContentLoaded', initLocationPicker);
 
 // --- Checkout & Payment Method Logic ---
 function setupCheckoutLogic() {
