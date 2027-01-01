@@ -111,6 +111,11 @@ const I18N = {
         'toast.retry': 'Please try again.',
         'toast.timeout': 'Server took too long to respond (Timeout). Your order may still have arrived.',
         'toast.network': 'Could not connect to server: '
+        'form.use_location': 'Use My Location',
+        'location.unsupported': 'Browser does not support GPS; please type your address.',
+        'location.finding': 'Finding your location...',
+        'location.attached': 'Location attached — you can add a landmark above or below.',
+        'location.failed': 'Location permission denied or unavailable; please enter your address manually.',
     },
     am: {
         'top.bar': 'ማቅረብ • መገንባት • ማከፋፈል • ማደግ | የችርቻሮ እና የጅምላ ንግድ ማዕከል!',
@@ -210,6 +215,11 @@ const I18N = {
         'toast.retry': 'እባክዎ እንደገና ይሞክሩ።',
         'toast.timeout': 'ሰርቨሩ ለመመለስ ዘግይቷል (Timeout)። ትዕዛዙ ደርሶ ሊሆን ይችላል።',
         'toast.network': 'ከሰርቨር ጋር መገናኘት አልተቻለም: '
+        'form.use_location': 'Location አስገባ',
+        'location.unsupported': 'Browser-ው GPS አይደግፍም፤ አድራሻውን በጽሑፍ ያስገቡ።',
+        'location.finding': 'Location እየተፈለገ ነው...',
+        'location.attached': 'Location ተያይዟል — ከላይ ወይም ከታች የሰፈር መለያ መጨመር ትችላላችሁ።',
+        'location.failed': 'Location ፈቃድ አልተሰጠም ወይም አልተሳካም፤ አድራሻውን በጽሑፍ ይሙሉ።',
     }
 };
 
@@ -710,7 +720,6 @@ function toggleWishlist(productId) {
         searchInput.dispatchEvent(new Event('input'));
     }
 }
-
 // --- Add to Cart Logic ---
 function addToCart(productId) {
     const product = products.find(p => p.id === productId);
@@ -735,6 +744,20 @@ function updateCartQuantity(productId, delta) {
     cart[idx].quantity += delta;
     if (cart[idx].quantity <= 0) {
         cart.splice(idx, 1);
+    }
+    updateCartUI();
+}
+
+function setCartQuantity(productId, rawValue) {
+    const idx = cart.findIndex(item => item.id === productId);
+    if (idx === -1) return;
+
+    const parsed = parseInt(rawValue, 10);
+    if (Number.isNaN(parsed) || parsed <= 0) {
+        cart.splice(idx, 1);
+    } else {
+        const maxStock = Number(cart[idx].stock);
+        cart[idx].quantity = Number.isFinite(maxStock) && maxStock > 0 ? Math.min(parsed, maxStock) : parsed;
     }
     updateCartUI();
 }
@@ -768,6 +791,7 @@ function updateCartUI() {
         totalCount += qty;
         totalPrice += price * qty;
         const typeLabel = item.product_type === 'wholesale' ? t('type.wholesale') : t('type.retail');
+        const maxAttr = Number.isFinite(Number(item.stock)) && Number(item.stock) > 0 ? `max="${Number(item.stock)}"` : '';
 
         cartHtml += `
             <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; border-bottom: 1px solid #F4F6F9; padding-bottom: 8px;">
@@ -777,7 +801,7 @@ function updateCartUI() {
                 </div>
                 <div style="display: flex; align-items: center; gap: 6px;">
                     <button type="button" onclick="updateCartQuantity(${item.id}, -1)" title="Decrease" style="padding: 2px 8px; border: 1px solid #CBD5E1; background: #F8FAFC; border-radius: 4px; cursor: pointer; font-weight: bold;">-</button>
-                    <span style="font-size: 13px; font-weight: 600;">${qty}</span>
+                    <input type="number" min="1" ${maxAttr} inputmode="numeric" value="${qty}" onchange="setCartQuantity(${item.id}, this.value)" aria-label="Quantity" style="width: 56px; padding: 3px 6px; border: 1px solid #CBD5E1; border-radius: 4px; text-align: center; font-size: 13px; font-weight: 600;">
                     <button type="button" onclick="updateCartQuantity(${item.id}, 1)" title="Increase" style="padding: 2px 8px; border: 1px solid #CBD5E1; background: #F8FAFC; border-radius: 4px; cursor: pointer; font-weight: bold;">+</button>
                     <button type="button" onclick="removeFromCart(${item.id})" title="Remove item" style="margin-left: 4px; padding: 4px 8px; border: none; background: #FEE2E2; color: #DC2626; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: 600;">
                         <i class="fa-solid fa-trash"></i> ${escapeHtml(t('label.remove'))}
@@ -791,6 +815,49 @@ function updateCartUI() {
     if (checkoutTotalAmount) checkoutTotalAmount.innerText = totalPrice.toFixed(2) + ' ETB';
     if (cartCountEl) cartCountEl.innerText = totalCount;
 }
+
+// --- GPS Location Picker for Delivery Address ---
+function initLocationPicker() {
+    const btn = document.getElementById('useLocationBtn');
+    const addressEl = document.getElementById('custAddress');
+    const statusEl = document.getElementById('locationStatus');
+    if (!btn || !addressEl) return;
+
+    btn.addEventListener('click', () => {
+        if (!navigator.geolocation) {
+            if (statusEl) statusEl.textContent = 'Browser-ው GPS አይደግፍም؛ አድራሻውን በጽሑፍ ያስገቡ።';
+            return;
+        }
+
+        btn.disabled = true;
+        if (statusEl) statusEl.textContent = 'Location እየተፈለገ ነው...';
+
+        navigator.geolocation.getCurrentPosition(
+            (pos) => {
+                const lat = pos.coords.latitude.toFixed(6);
+                const lng = pos.coords.longitude.toFixed(6);
+                const mapLink = `https://www.google.com/maps?q=${lat},${lng}`;
+                const currentText = addressEl.value.trim();
+
+                if (!currentText.includes('google.com/maps')) {
+                    addressEl.value = currentText
+                        ? `${currentText} | GPS: ${mapLink}`
+                        : `GPS: ${mapLink}`;
+                }
+
+                if (statusEl) statusEl.textContent = 'Location ተያይዟል — ከላይ ወይም ከታች የሰፈር መለያ መጨመር ትችላላችሁ።';
+                btn.disabled = false;
+            },
+            () => {
+                if (statusEl) statusEl.textContent = 'Location ፈቃድ አልተሰጠም ወይም አልተሳካም፤ አድራሻውን በጽሑፍ ይሙሉ።';
+                btn.disabled = false;
+            },
+            { enableHighAccuracy: true, timeout: 10000 }
+        );
+    });
+}
+
+document.addEventListener('DOMContentLoaded', initLocationPicker);
 
 // --- Checkout & Payment Method Logic ---
 function setupCheckoutLogic() {

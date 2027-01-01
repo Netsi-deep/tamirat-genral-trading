@@ -242,8 +242,14 @@
                         </div>
 
                         <div style="margin-bottom: 15px;">
-                            <label style="display: block; font-size: 14px; font-weight: 500; margin-bottom: 5px; color: #1E1B2E;" data-i18n="form.address">Delivery Address / Location</label>
+                            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 5px; flex-wrap: wrap;">
+                                <label for="custAddress" style="display: block; font-size: 14px; font-weight: 500; color: #1E1B2E;" data-i18n="form.address">Delivery Address / Location</label>
+                                <button type="button" id="useLocationBtn" style="padding: 5px 10px; border: 1px solid #3B1C56; border-radius: 6px; background: #F8FAFC; color: #3B1C56; font-size: 12px; font-weight: 600; cursor: pointer;">
+                                    <i class="fa-solid fa-location-crosshairs"></i> <span data-i18n="form.use_location">Use My Location</span>
+                                </button>
+                            </div>
                             <textarea id="custAddress" required data-i18n-placeholder="form.address_ph" placeholder="Where should we deliver? (e.g., Debre Birhan, Ethiopia)" rows="2" style="width: 100%; padding: 10px; border: 1px solid #E2E8F0; border-radius: 6px; outline: none;"></textarea>
+                            <small id="locationStatus" style="display: block; color: #64748B; font-size: 12px; margin-top: 4px;"></small>
                         </div>
 
                         <div style="margin-bottom: 15px;">

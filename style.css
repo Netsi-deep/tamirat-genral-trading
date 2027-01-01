@@ -862,3 +862,41 @@ body.dark-theme select,
         font-size: 1.65rem;
     }
 }
+/* --- Checkout Quantity Input & Location Picker --- */
+#checkoutCartItems input[type="number"] {
+    width: 60px;
+    padding: 4px 6px;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 600;
+    background: #FFFFFF;
+    color: #1E1B2E;
+}
+
+#useLocationBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+@media (max-width: 600px) {
+    #checkoutCartItems > div {
+        flex-direction: column;
+        align-items: flex-start !important;
+    }
+
+    #checkoutCartItems input[type="number"] {
+        width: 68px;
+        font-size: 14px;
+    }
+
+    #useLocationBtn {
+        width: 100%;
+        justify-content: center;
+        padding: 8px 10px !important;
+    }
+}
